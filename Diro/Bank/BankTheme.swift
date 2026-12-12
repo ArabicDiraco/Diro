@@ -41,8 +41,10 @@ enum Bank {
         return l
     }
 
+    /// Diro's own icon for this SF Symbol name (see `DiroIcons`), or the SF Symbol when there is none.
     static func symbol(_ name: String, _ size: CGFloat = 17, _ weight: UIImage.SymbolWeight = .semibold) -> UIImage? {
-        UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: size, weight: weight))
+        DiroIcons.image(for: name, pointSize: size)
+            ?? UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: size, weight: weight))
     }
 
     static func vstack(_ views: [UIView], spacing: CGFloat = 0, alignment: UIStackView.Alignment = .fill) -> UIStackView {

@@ -26,6 +26,7 @@
 		D10000000000000000000B32 /* PlusJakartaSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F32 /* PlusJakartaSans-Regular.ttf */; };
 		D10000000000000000000B33 /* PlusJakartaSans-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F33 /* PlusJakartaSans-Bold.ttf */; };
 		D10000000000000000000B40 /* BankTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F40 /* BankTheme.swift */; };
+		D10000000000000000000B52 /* DiroIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F52 /* DiroIcons.swift */; };
 		D10000000000000000000B41 /* WalletStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F41 /* WalletStore.swift */; };
 		D10000000000000000000B42 /* PaymentCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F42 /* PaymentCardView.swift */; };
 		D10000000000000000000B43 /* TransactionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F43 /* TransactionRow.swift */; };
@@ -64,6 +65,7 @@
 		D10000000000000000000F32 /* PlusJakartaSans-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = PlusJakartaSans-Regular.ttf; sourceTree = "<group>"; };
 		D10000000000000000000F33 /* PlusJakartaSans-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = PlusJakartaSans-Bold.ttf; sourceTree = "<group>"; };
 		D10000000000000000000F40 /* BankTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankTheme.swift; sourceTree = "<group>"; };
+		D10000000000000000000F52 /* DiroIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiroIcons.swift; sourceTree = "<group>"; };
 		D10000000000000000000F41 /* WalletStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletStore.swift; sourceTree = "<group>"; };
 		D10000000000000000000F42 /* PaymentCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentCardView.swift; sourceTree = "<group>"; };
 		D10000000000000000000F43 /* TransactionRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionRow.swift; sourceTree = "<group>"; };
@@ -205,6 +207,7 @@
 			isa = PBXGroup;
 			children = (
 				D10000000000000000000F40 /* BankTheme.swift */,
+				D10000000000000000000F52 /* DiroIcons.swift */,
 				D10000000000000000000F41 /* WalletStore.swift */,
 				D10000000000000000000F42 /* PaymentCardView.swift */,
 				D10000000000000000000F43 /* TransactionRow.swift */,
@@ -335,6 +338,7 @@
 				D10000000000000000000B30 /* LoginViewController.swift in Sources */,
 				D10000000000000000000B31 /* AuthComponents.swift in Sources */,
 				D10000000000000000000B40 /* BankTheme.swift in Sources */,
+				D10000000000000000000B52 /* DiroIcons.swift in Sources */,
 				D10000000000000000000B41 /* WalletStore.swift in Sources */,
 				D10000000000000000000B42 /* PaymentCardView.swift in Sources */,
 				D10000000000000000000B43 /* TransactionRow.swift in Sources */,

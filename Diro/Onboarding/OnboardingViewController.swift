@@ -57,8 +57,7 @@ final class OnboardingViewController: UIViewController {
         body.textColor = Palette.muted
 
         var config = UIButton.Configuration.filled()
-        config.image = UIImage(systemName: "arrow.right",
-                               withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold))
+        config.image = Bank.symbol("arrow.right", 18)
         config.baseBackgroundColor = Palette.ink
         config.baseForegroundColor = .white
         config.cornerStyle = .capsule

@@ -35,6 +35,18 @@ Add money, Confirm, Activity, Cards, Choose your card and Profile. Each one is a
 colours, not simulator screenshots; the striped blue on the onboarding pages stands in for the
 background video.
 
+## Icons
+
+![Diro icons](docs/icons.png)
+
+The app draws its own icons: 22 SVGs in `Resources/Assets.xcassets/Icons` on a 24-point grid with
+a 1.75 stroke and round ends, in one colour so they take the tint (bottom tabs, quick actions, the
+••• menu, buttons, cards, activity rows, close buttons). `Bank/DiroIcons.swift` maps SF Symbol
+names to them, and `Bank.symbol(_:_:_:)` uses them first, so the screens keep their SF Symbol
+names. The Apple Pay logo stays Apple's own symbol. To change an icon, edit its SVG; to add one,
+add an imageset with "Preserve Vector Data" and "Render As: Template", and a line in
+`DiroIcons.names`.
+
 ## Onboarding screen
 
 ![Onboarding](docs/onboarding.png)
