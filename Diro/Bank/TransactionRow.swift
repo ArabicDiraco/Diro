@@ -10,7 +10,8 @@ final class TransactionRow: UIView {
         return f
     }()
 
-    init(_ t: WalletStore.Transaction, store: WalletStore = .shared) {
+    /// - Parameter redOutgoing: show money going out in red (the Home screen does).
+    init(_ t: WalletStore.Transaction, store: WalletStore = .shared, redOutgoing: Bool = false) {
         super.init(frame: .zero)
         let incoming = t.amount >= 0
         let icon: String
@@ -31,7 +32,7 @@ final class TransactionRow: UIView {
         let detail = Bank.label("\(t.detail) · \(Self.time.string(from: t.date))", .regular, 12,
                                 color: Bank.muted, style: .caption1, lines: 2)
         let texts = Bank.vstack([title, detail], spacing: 2)
-        let amount = Bank.label(store.signed(t.amount), .bold, 15, color: incoming ? Bank.green : Bank.text)
+        let amount = Bank.label(store.signed(t.amount), .bold, 15, color: incoming ? Bank.green : (redOutgoing ? Bank.red : Bank.text))
         amount.setContentCompressionResistancePriority(.required, for: .horizontal)
         amount.setContentHuggingPriority(.required, for: .horizontal)
 

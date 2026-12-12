@@ -21,7 +21,7 @@ final class BankTabBarController: UITabBarController {
         tabBar.scrollEdgeAppearance = appearance
 
         viewControllers = [
-            nav(HomeViewController(userName: user?.name ?? user?.username)),
+            nav(HomeViewController(userName: user?.name ?? user?.username, onSignOut: onSignOut)),
             nav(ActivityViewController()),
             nav(CardsViewController()),
             nav(ProfileViewController(user: user, onSignOut: onSignOut)),

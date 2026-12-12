@@ -1,59 +1,104 @@
 import UIKit
 
-/// Home: greeting, balance, Add money and Withdraw, the cards, quick actions (Add money, Pay a link,
-/// Card details, Lock card) and recent activity.
+/// Home. A blue gradient top with the person (initials, greeting, name, settings and sign out),
+/// the available balance and Add money, Withdraw and "more"; then a white panel with rounded top
+/// corners holding quick actions, the cards and the latest transactions.
 final class HomeViewController: UIViewController, UICollectionViewDataSource {
     private let store = WalletStore.shared
     private let userName: String?
+    private let onSignOut: () -> Void
 
     private let scroll = UIScrollView()
-    private let stack = Bank.vstack([], spacing: 0)
-    private let balanceLabel = Bank.label("", .heavy, 40, color: Bank.text, style: .largeTitle)
+    private let header = HeaderGradientView()
+    private let sheet = UIView()
+    private let balanceLabel = UILabel()
     private lazy var cardsView = UICollectionView(frame: .zero, collectionViewLayout: makeCardLayout())
     private let pageControl = UIPageControl()
     private let cardCaption = Bank.label("", .semibold, 13, color: Bank.muted, style: .footnote)
-    private let lockAction = QuickActionButton(title: "Lock card", icon: "lock")
-    private let activityCount = TagLabel("0")
-    private let activityList = Bank.vstack([])
+    private let lockAction = CircleAction(title: "Lock card", icon: "lock")
+    private let transactionsList = Bank.vstack([])
     private var currentCard = 0
 
-    init(userName: String?) {
+    init(userName: String?, onSignOut: @escaping () -> Void) {
         self.userName = userName
+        self.onSignOut = onSignOut
         super.init(nibName: nil, bundle: nil)
         tabBarItem = UITabBarItem(title: "Home", image: Bank.symbol("house", 17, .regular), selectedImage: Bank.symbol("house.fill", 17, .regular))
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Bank.page
+        view.backgroundColor = .white
 
         scroll.alwaysBounceVertical = true
-        scroll.translatesAutoresizingMaskIntoConstraints = false
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(scroll)
-        scroll.addSubview(stack)
+        scroll.contentInsetAdjustmentBehavior = .never
+        scroll.backgroundColor = .white
+        // Pulling down shows more of the top colour, not white.
+        let topFill = UIView()
+        topFill.backgroundColor = HeaderGradientView.top
+
+        sheet.backgroundColor = .white
+        sheet.layer.cornerRadius = 28
+        sheet.layer.cornerCurve = .continuous
+        sheet.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+
+        let headerContent = headerContent()
+        let sheetContent = Bank.vstack([], spacing: 0)
+        for (v, space) in [(quickActions(), 28), (cardsHeader(), 12), (cardsSection(), 28),
+                           (transactionsHeader(), 4), (transactionsList, 0)] as [(UIView, CGFloat)] {
+            sheetContent.addArrangedSubview(v)
+            sheetContent.setCustomSpacing(space, after: v)
+        }
+
+        for v in [scroll] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(v) }
+        for v in [topFill, header, sheet] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false; scroll.addSubview(v) }
+        headerContent.translatesAutoresizingMaskIntoConstraints = false
+        header.addSubview(headerContent)
+        sheetContent.translatesAutoresizingMaskIntoConstraints = false
+        sheet.addSubview(sheetContent)
+
+        let frame = scroll.frameLayoutGuide, content = scroll.contentLayoutGuide
         NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            scroll.topAnchor.constraint(equalTo: view.topAnchor),
             scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 12),
-            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -24),
-            stack.leadingAnchor.constraint(equalTo: scroll.frameLayoutGuide.leadingAnchor, constant: 20),
-            stack.trailingAnchor.constraint(equalTo: scroll.frameLayoutGuide.trailingAnchor, constant: -20),
-        ])
 
-        add(header(), space: 16)
-        add(SandboxBanner(), space: 16)
-        add(balancePanel(), space: 12)
-        add(moneyButtons(), space: 28)
-        add(sectionTitle("Your cards", action: ("New card", #selector(newCard))), space: 12)
-        add(cardsSection(), space: 24)
-        add(quickActions(), space: 28)
-        add(activityHeader(), space: 4)
-        add(activityList, space: 0)
+            topFill.bottomAnchor.constraint(equalTo: header.topAnchor),
+            topFill.heightAnchor.constraint(equalToConstant: 1000),
+            topFill.leadingAnchor.constraint(equalTo: frame.leadingAnchor),
+            topFill.trailingAnchor.constraint(equalTo: frame.trailingAnchor),
+
+            header.topAnchor.constraint(equalTo: content.topAnchor),
+            header.leadingAnchor.constraint(equalTo: frame.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: frame.trailingAnchor),
+
+            headerContent.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 16),
+            headerContent.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 20),
+            headerContent.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -20),
+            // The white panel overlaps the bottom 28 pt of the blue.
+            headerContent.bottomAnchor.constraint(equalTo: header.bottomAnchor, constant: -(28 + 28)),
+
+            sheet.topAnchor.constraint(equalTo: header.bottomAnchor, constant: -28),
+            sheet.leadingAnchor.constraint(equalTo: frame.leadingAnchor),
+            sheet.trailingAnchor.constraint(equalTo: frame.trailingAnchor),
+            sheet.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            sheet.heightAnchor.constraint(greaterThanOrEqualTo: frame.heightAnchor, multiplier: 0.6),
+
+            sheetContent.topAnchor.constraint(equalTo: sheet.topAnchor, constant: 28),
+            sheetContent.leadingAnchor.constraint(equalTo: sheet.leadingAnchor, constant: 20),
+            sheetContent.trailingAnchor.constraint(equalTo: sheet.trailingAnchor, constant: -20),
+            sheetContent.bottomAnchor.constraint(lessThanOrEqualTo: sheet.bottomAnchor, constant: -24),
+            content.widthAnchor.constraint(equalTo: frame.widthAnchor),   // scrolls up and down only
+        ])
+        // The panel hugs its content, but is at least 60% of the screen tall.
+        let hug = sheetContent.bottomAnchor.constraint(equalTo: sheet.bottomAnchor, constant: -24)
+        hug.priority = .defaultLow
+        hug.isActive = true
 
         NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: WalletStore.didChange, object: nil)
         refresh()
@@ -64,64 +109,129 @@ final class HomeViewController: UIViewController, UICollectionViewDataSource {
         navigationController?.setNavigationBarHidden(true, animated: animated)
     }
 
-    private func add(_ v: UIView, space: CGFloat) {
-        stack.addArrangedSubview(v)
-        stack.setCustomSpacing(space, after: v)
-    }
+    // MARK: Blue top
 
-    // MARK: Sections
-
-    private func header() -> UIView {
-        let greeting = Bank.label(userName.map { "Welcome back, \($0.split(separator: " ").first.map(String.init) ?? $0) 👋" } ?? "Hey there 👋",
-                                  .heavy, 24, color: Bank.text, style: .title1, lines: 2)
-        greeting.accessibilityTraits = .header
+    private func headerContent() -> UIView {
+        // Person
         let initials = (userName ?? "Diraco").split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined()
         let avatar = UILabel()
         avatar.text = initials.uppercased()
-        avatar.font = Bank.font(.bold, 15)
+        avatar.font = Bank.font(.heavy, 17)
         avatar.textAlignment = .center
-        avatar.textColor = .white
-        avatar.backgroundColor = Bank.ink
-        avatar.layer.cornerRadius = 20
+        avatar.textColor = Bank.blue
+        avatar.backgroundColor = .white
+        avatar.layer.cornerRadius = 24
         avatar.clipsToBounds = true
         avatar.isAccessibilityElement = false
-        avatar.widthAnchor.constraint(equalToConstant: 40).isActive = true
-        avatar.heightAnchor.constraint(equalToConstant: 40).isActive = true
-        return Bank.hstack([greeting, avatar], spacing: 12)
-    }
+        avatar.widthAnchor.constraint(equalToConstant: 48).isActive = true
+        avatar.heightAnchor.constraint(equalToConstant: 48).isActive = true
 
-    private func balancePanel() -> UIView {
-        let tags = Bank.hstack([TagLabel("Balance", .dark), TagLabel(store.currency), UIView()], spacing: 6)
-        balanceLabel.textAlignment = .right
+        let greeting = Bank.label(Self.greeting(), .semibold, 13, color: UIColor.white.withAlphaComponent(0.85), style: .footnote)
+        let name = Bank.label(userName ?? "Welcome", .bold, 17, color: .white, style: .headline)
+        let who = Bank.vstack([greeting, name], spacing: 2)
+        who.isAccessibilityElement = true
+        who.accessibilityLabel = "\(greeting.text ?? ""), \(name.text ?? "")"
+        who.accessibilityTraits = .header
+
+        let settings = iconButton("gearshape", label: "Settings") { [weak self] in
+            self?.tabBarController?.selectedIndex = 3
+        }
+        let signOut = iconButton("rectangle.portrait.and.arrow.right", label: "Sign out") { [weak self] in
+            self?.confirmSignOut()
+        }
+        let top = Bank.hstack([avatar, who, UIView(), settings, signOut], spacing: 12)
+        top.setCustomSpacing(4, after: settings)
+
+        // Balance
+        let caption = Bank.label("Available balance", .semibold, 14, color: UIColor.white.withAlphaComponent(0.85))
+        balanceLabel.adjustsFontForContentSizeCategory = true
         balanceLabel.adjustsFontSizeToFitWidth = true
         balanceLabel.minimumScaleFactor = 0.6
-        let help = UIButton(type: .system)
-        help.setImage(Bank.symbol("questionmark.circle", 14, .regular), for: .normal)
-        help.tintColor = Bank.muted
-        help.accessibilityLabel = "About your balance"
-        help.addTarget(self, action: #selector(balanceHelp), for: .touchUpInside)
-        let available = Bank.hstack([UIView(), Bank.label("Available to spend", .regular, 13, color: Bank.muted, style: .footnote), help], spacing: 4)
-        return PanelView(Bank.vstack([tags, balanceLabel, available], spacing: 6), padding: 16)
-    }
+        let sandbox = TagPill(text: "Sandbox · sample balance, no money moves")
 
-    private func moneyButtons() -> UIView {
-        let add = BankButton("Add money", icon: "plus")
+        // Add money, Withdraw, more
+        let add = HeaderButton(title: "Add money", filled: true)
         add.addTarget(self, action: #selector(addMoney), for: .touchUpInside)
-        let withdraw = BankButton("Withdraw", icon: "arrow.down", style: .outline)
+        let withdraw = HeaderButton(title: "Withdraw", filled: false)
         withdraw.addTarget(self, action: #selector(withdraw), for: .touchUpInside)
-        let row = Bank.hstack([add, withdraw], spacing: 10, alignment: .fill)
-        row.distribution = .fillEqually
-        return row
+        let more = UIButton(type: .system)
+        more.setImage(Bank.symbol("ellipsis", 17, .bold), for: .normal)
+        more.tintColor = Bank.ink
+        more.backgroundColor = .white
+        more.layer.cornerRadius = 23
+        more.accessibilityLabel = "More"
+        more.showsMenuAsPrimaryAction = true
+        more.menu = UIMenu(children: [
+            UIAction(title: "Pay a link", image: Bank.symbol("qrcode.viewfinder", 15)) { [weak self] _ in self?.payLinkTapped() },
+            UIAction(title: "Card details", image: Bank.symbol("creditcard", 15)) { [weak self] _ in self?.cardDetails() },
+            UIAction(title: "Get a new card", image: Bank.symbol("plus.rectangle.on.rectangle", 15)) { [weak self] _ in self?.newCard() },
+            UIAction(title: "All activity", image: Bank.symbol("list.bullet", 15)) { [weak self] _ in self?.seeAll() },
+        ])
+        more.widthAnchor.constraint(equalToConstant: 46).isActive = true
+        more.heightAnchor.constraint(equalToConstant: 46).isActive = true
+        let buttons = Bank.hstack([add, withdraw, more], spacing: 10)
+        add.widthAnchor.constraint(equalTo: withdraw.widthAnchor).isActive = true
+
+        let stack = Bank.vstack([top, caption, balanceLabel, sandbox, buttons], spacing: 4, alignment: .leading)
+        stack.setCustomSpacing(36, after: top)
+        stack.setCustomSpacing(8, after: balanceLabel)
+        stack.setCustomSpacing(24, after: sandbox)
+        for v in [top, buttons] { v.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
+        return stack
     }
 
-    private func sectionTitle(_ title: String, action: (String, Selector)?) -> UIView {
-        let label = Bank.label(title, .bold, 17, color: Bank.text, style: .headline)
+    private static func greeting() -> String {
+        switch Calendar.current.component(.hour, from: Date()) {
+        case 5..<12: return "Good morning"
+        case 12..<18: return "Good afternoon"
+        default: return "Good evening"
+        }
+    }
+
+    private func iconButton(_ symbol: String, label: String, action: @escaping () -> Void) -> UIButton {
+        let b = UIButton(type: .system, primaryAction: UIAction { _ in action() })
+        b.setImage(Bank.symbol(symbol, 19, .regular), for: .normal)
+        b.tintColor = .white
+        b.accessibilityLabel = label
+        b.widthAnchor.constraint(equalToConstant: 40).isActive = true
+        b.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        return b
+    }
+
+    // MARK: White panel
+
+    private func quickActions() -> UIView {
+        let title = sectionTitle("Quick actions", link: nil)
+        let pay = CircleAction(title: "Pay a link", icon: "qrcode.viewfinder")
+        pay.addTarget(self, action: #selector(payLinkTapped), for: .touchUpInside)
+        let details = CircleAction(title: "Card details", icon: "creditcard")
+        details.addTarget(self, action: #selector(cardDetails), for: .touchUpInside)
+        lockAction.addTarget(self, action: #selector(toggleLock), for: .touchUpInside)
+        let card = CircleAction(title: "New card", icon: "plus.rectangle.on.rectangle")
+        card.addTarget(self, action: #selector(newCard), for: .touchUpInside)
+        let activity = CircleAction(title: "Activity", icon: "list.bullet")
+        activity.addTarget(self, action: #selector(seeAll), for: .touchUpInside)
+        let row = Bank.hstack([pay, details, lockAction, card, activity], spacing: 4, alignment: .top)
+        row.distribution = .fillEqually
+        return Bank.vstack([title, row], spacing: 14)
+    }
+
+    private func cardsHeader() -> UIView {
+        sectionTitle("Your cards", link: ("New card", #selector(newCard)))
+    }
+
+    private func transactionsHeader() -> UIView {
+        sectionTitle("Transactions", link: ("See all", #selector(seeAll)))
+    }
+
+    private func sectionTitle(_ title: String, link: (String, Selector)?) -> UIView {
+        let label = Bank.label(title, .bold, 18, color: Bank.text, style: .headline)
         label.accessibilityTraits = .header
         var views: [UIView] = [label, UIView()]
-        if let action {
+        if let link {
             let b = UIButton(type: .system)
-            b.setAttributedTitle(NSAttributedString(string: action.0, attributes: [.font: Bank.font(.semibold, 14), .foregroundColor: Bank.blue]), for: .normal)
-            b.addTarget(self, action: action.1, for: .touchUpInside)
+            b.setAttributedTitle(NSAttributedString(string: link.0, attributes: [.font: Bank.font(.semibold, 14), .foregroundColor: Bank.blue]), for: .normal)
+            b.addTarget(self, action: link.1, for: .touchUpInside)
             views.append(b)
         }
         return Bank.hstack(views, spacing: 8)
@@ -155,7 +265,7 @@ final class HomeViewController: UIViewController, UICollectionViewDataSource {
         pageControl.pageIndicatorTintColor = Bank.line
         pageControl.isUserInteractionEnabled = false
         cardCaption.textAlignment = .center
-        // The carousel bleeds to the screen edges.
+        // The carousel runs to the screen edges.
         let bleed = UIView()
         cardsView.translatesAutoresizingMaskIntoConstraints = false
         bleed.addSubview(cardsView)
@@ -165,54 +275,32 @@ final class HomeViewController: UIViewController, UICollectionViewDataSource {
             cardsView.leadingAnchor.constraint(equalTo: bleed.leadingAnchor, constant: -20),
             cardsView.trailingAnchor.constraint(equalTo: bleed.trailingAnchor, constant: 20),
         ])
-        return Bank.vstack([bleed, cardCaption, pageControl], spacing: 8, alignment: .fill)
-    }
-
-    private func quickActions() -> UIView {
-        let add = QuickActionButton(title: "Add money", icon: "plus")
-        add.addTarget(self, action: #selector(addMoney), for: .touchUpInside)
-        let payButton = QuickActionButton(title: "Pay a link", icon: "qrcode.viewfinder")
-        payButton.addTarget(self, action: #selector(payLinkTapped), for: .touchUpInside)
-        let details = QuickActionButton(title: "Card details", icon: "creditcard")
-        details.addTarget(self, action: #selector(cardDetails), for: .touchUpInside)
-        lockAction.addTarget(self, action: #selector(toggleLock), for: .touchUpInside)
-        let row = Bank.hstack([add, payButton, details, lockAction], spacing: 4, alignment: .top)
-        row.distribution = .fillEqually
-        return row
-    }
-
-    private func activityHeader() -> UIView {
-        let label = Bank.label("Recent activity", .bold, 17, color: Bank.text, style: .headline)
-        label.accessibilityTraits = .header
-        let all = UIButton(type: .system)
-        all.setAttributedTitle(NSAttributedString(string: "See all", attributes: [.font: Bank.font(.semibold, 14), .foregroundColor: Bank.blue]), for: .normal)
-        all.addTarget(self, action: #selector(seeAll), for: .touchUpInside)
-        return Bank.hstack([label, activityCount, UIView(), all], spacing: 8)
+        return Bank.vstack([bleed, cardCaption, pageControl], spacing: 8)
     }
 
     // MARK: Data
 
     @objc private func refresh() {
-        balanceLabel.text = store.amount(store.balance)
-        balanceLabel.accessibilityLabel = "Balance \(store.currency) \(store.amount(store.balance))"
+        let amount = NSMutableAttributedString(string: store.currency + " ", attributes: [
+            .font: Bank.font(.bold, 24, .title2), .foregroundColor: UIColor.white.withAlphaComponent(0.85),
+        ])
+        amount.append(NSAttributedString(string: store.amount(store.balance), attributes: [
+            .font: Bank.font(.heavy, 42, .largeTitle), .foregroundColor: UIColor.white,
+        ]))
+        balanceLabel.attributedText = amount
+        balanceLabel.accessibilityLabel = "Available balance \(store.currency) \(store.amount(store.balance))"
+
         cardsView.reloadData()
         pageControl.numberOfPages = store.cards.count
         currentCard = min(currentCard, max(store.cards.count - 1, 0))
         updateCardInfo()
 
-        activityCount.text = "\(store.transactions.count)"
-        activityList.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        transactionsList.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if store.transactions.isEmpty {
-            activityList.addArrangedSubview(Bank.label("No activity yet. Add money to get started.", .regular, 14, color: Bank.muted, lines: 0))
+            transactionsList.addArrangedSubview(Bank.label("No transactions yet. Add money to get started.", .regular, 14, color: Bank.muted, lines: 0))
         }
-        for (i, t) in store.transactions.prefix(5).enumerated() {
-            if i > 0 {
-                let rule = UIView()
-                rule.backgroundColor = Bank.line
-                rule.heightAnchor.constraint(equalToConstant: 1).isActive = true
-                activityList.addArrangedSubview(rule)
-            }
-            activityList.addArrangedSubview(TransactionRow(t))
+        for t in store.transactions.prefix(5) {
+            transactionsList.addArrangedSubview(TransactionRow(t, redOutgoing: true))
         }
     }
 
@@ -288,13 +376,121 @@ final class HomeViewController: UIViewController, UICollectionViewDataSource {
         tabBarController?.selectedIndex = 1
     }
 
-    @objc private func balanceHelp() {
-        notice("Available to spend", "Money you can use now for payments and withdrawals. In the sandbox this is a sample amount.")
+    private func confirmSignOut() {
+        let a = UIAlertController(title: "Sign out?", message: nil, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        a.addAction(UIAlertAction(title: "Sign out", style: .destructive) { [weak self] _ in
+            DiracoServices.auth?.signOut()
+            self?.onSignOut()
+        })
+        present(a, animated: true)
     }
 
     private func notice(_ title: String, _ message: String) {
         let a = UIAlertController(title: title, message: message, preferredStyle: .alert)
         a.addAction(UIAlertAction(title: "OK", style: .default))
         present(a, animated: true)
+    }
+}
+
+// MARK: - Parts of Home
+
+/// Deep brand blue at the top fading to light sky blue.
+private final class HeaderGradientView: UIView {
+    static let top = UIColor(hex: 0x1F4E96)
+    override class var layerClass: AnyClass { CAGradientLayer.self }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        let g = layer as! CAGradientLayer
+        g.colors = [Self.top.cgColor, UIColor(hex: 0x2B6CB8).cgColor, UIColor(hex: 0x6295D1).cgColor, UIColor(hex: 0xB9D4EC).cgColor]
+        g.locations = [0, 0.3, 0.7, 1]
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+}
+
+/// Pill buttons on the blue: navy filled, or white with navy text.
+private final class HeaderButton: UIButton {
+    init(title: String, filled: Bool) {
+        super.init(frame: .zero)
+        var c = UIButton.Configuration.filled()
+        c.cornerStyle = .capsule
+        c.baseBackgroundColor = filled ? Bank.ink : .white
+        c.baseForegroundColor = filled ? .white : Bank.ink
+        c.attributedTitle = AttributedString(title, attributes: AttributeContainer([.font: Bank.font(.bold, 15, .headline)]))
+        c.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12)
+        configuration = c
+        configurationUpdateHandler = { b in b.alpha = b.isHighlighted ? 0.85 : 1 }
+        heightAnchor.constraint(equalToConstant: 46).isActive = true
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+}
+
+/// Small translucent pill on the blue.
+private final class TagPill: UIView {
+    init(text: String) {
+        super.init(frame: .zero)
+        backgroundColor = UIColor.white.withAlphaComponent(0.2)
+        layer.cornerRadius = 10
+        let label = Bank.label(text, .semibold, 11, color: .white, style: .caption2)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.topAnchor.constraint(equalTo: topAnchor, constant: 4),
+            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+}
+
+/// A white circle with a thin border and a blue icon, with a caption under it.
+private final class CircleAction: UIControl {
+    private let iconView = UIImageView()
+    private let caption = Bank.label("", .regular, 12, color: Bank.muted, style: .caption1)
+
+    init(title: String, icon: String) {
+        super.init(frame: .zero)
+        let circle = UIView()
+        circle.backgroundColor = .white
+        circle.layer.cornerRadius = 28
+        circle.layer.borderWidth = 1
+        circle.layer.borderColor = Bank.line.cgColor
+        iconView.tintColor = Bank.blue
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+        circle.addSubview(iconView)
+        caption.textAlignment = .center
+        caption.numberOfLines = 2
+        let stack = Bank.vstack([circle, caption], spacing: 8, alignment: .center)
+        stack.isUserInteractionEnabled = false
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            circle.widthAnchor.constraint(equalToConstant: 56),
+            circle.heightAnchor.constraint(equalToConstant: 56),
+            iconView.centerXAnchor.constraint(equalTo: circle.centerXAnchor),
+            iconView.centerYAnchor.constraint(equalTo: circle.centerYAnchor),
+            stack.topAnchor.constraint(equalTo: topAnchor),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor),
+        ])
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        setTitle(title, icon: icon)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var isHighlighted: Bool { didSet { alpha = isHighlighted ? 0.6 : 1 } }
+
+    func setTitle(_ title: String, icon: String) {
+        caption.text = title
+        iconView.image = Bank.symbol(icon, 20, .regular)
+        accessibilityLabel = title
     }
 }
