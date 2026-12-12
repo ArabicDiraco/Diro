@@ -25,6 +25,16 @@ scripts/build-dotnet.sh      Xcode build phase that compiles the C# part
 Diro.xcodeproj               The Xcode project
 ```
 
+## All screens
+
+![All screens](docs/all-screens.png)
+
+Every screen of the app, in order: onboarding (3 pages), sign in (2 steps), Home, Pay a link,
+Add money, Confirm, Activity, Cards, Choose your card and Profile. Each one is also in
+`docs/screens/` as its own picture. These are HTML mock-ups with the same sizes, fonts and
+colours, not simulator screenshots; the striped blue on the onboarding pages stands in for the
+background video.
+
 ## Onboarding screen
 
 ![Onboarding](docs/onboarding.png)
