@@ -80,6 +80,9 @@ app.post('/auth/mobile/token', express.json(), async (req, res) => {
 });
 ```
 
+The app also sends `login_hint` (the email typed in the app); the broker may pass it on to the
+sign-in page or ignore it.
+
 Register the app once on the auth platform with the callback `diro://auth/callback`.
 The auth platform checks the scheme and host of the callback (`diro:` and `auth`).
 

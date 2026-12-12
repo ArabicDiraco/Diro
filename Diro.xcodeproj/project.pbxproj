@@ -20,6 +20,10 @@
 		D10000000000000000000B22 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F22 /* Assets.xcassets */; };
 		D10000000000000000000B23 /* PlusJakartaSans-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F23 /* PlusJakartaSans-ExtraBold.ttf */; };
 		D10000000000000000000B24 /* PlusJakartaSans-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F24 /* PlusJakartaSans-SemiBold.ttf */; };
+		D10000000000000000000B30 /* LoginViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F30 /* LoginViewController.swift */; };
+		D10000000000000000000B31 /* AuthComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F31 /* AuthComponents.swift */; };
+		D10000000000000000000B32 /* PlusJakartaSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F32 /* PlusJakartaSans-Regular.ttf */; };
+		D10000000000000000000B33 /* PlusJakartaSans-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F33 /* PlusJakartaSans-Bold.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -44,6 +48,10 @@
 		D10000000000000000000F23 /* PlusJakartaSans-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = PlusJakartaSans-ExtraBold.ttf; sourceTree = "<group>"; };
 		D10000000000000000000F24 /* PlusJakartaSans-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = PlusJakartaSans-SemiBold.ttf; sourceTree = "<group>"; };
 		D10000000000000000000F25 /* PlusJakartaSans-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "PlusJakartaSans-LICENSE.txt"; sourceTree = "<group>"; };
+		D10000000000000000000F30 /* LoginViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F31 /* AuthComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthComponents.swift; sourceTree = "<group>"; };
+		D10000000000000000000F32 /* PlusJakartaSans-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = PlusJakartaSans-Regular.ttf; sourceTree = "<group>"; };
+		D10000000000000000000F33 /* PlusJakartaSans-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = PlusJakartaSans-Bold.ttf; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -78,6 +86,7 @@
 				D10000000000000000000F02 /* DiroEngine.swift */,
 				D10000000000000000000F15 /* DiracoServices.swift */,
 				D10000000000000000000A07 /* Onboarding */,
+				D10000000000000000000A10 /* Login */,
 				D10000000000000000000A08 /* Resources */,
 				D10000000000000000000F03 /* Diro-Bridging-Header.h */,
 				D10000000000000000000A02 /* Cpp */,
@@ -152,11 +161,22 @@
 		D10000000000000000000A09 /* Fonts */ = {
 			isa = PBXGroup;
 			children = (
+				D10000000000000000000F32 /* PlusJakartaSans-Regular.ttf */,
+				D10000000000000000000F33 /* PlusJakartaSans-Bold.ttf */,
 				D10000000000000000000F23 /* PlusJakartaSans-ExtraBold.ttf */,
 				D10000000000000000000F24 /* PlusJakartaSans-SemiBold.ttf */,
 				D10000000000000000000F25 /* PlusJakartaSans-LICENSE.txt */,
 			);
 			path = Fonts;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000A10 /* Login */ = {
+			isa = PBXGroup;
+			children = (
+				D10000000000000000000F30 /* LoginViewController.swift */,
+				D10000000000000000000F31 /* AuthComponents.swift */,
+			);
+			path = Login;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -229,6 +249,8 @@
 				D10000000000000000000B22 /* Assets.xcassets in Resources */,
 				D10000000000000000000B23 /* PlusJakartaSans-ExtraBold.ttf in Resources */,
 				D10000000000000000000B24 /* PlusJakartaSans-SemiBold.ttf in Resources */,
+				D10000000000000000000B32 /* PlusJakartaSans-Regular.ttf in Resources */,
+				D10000000000000000000B33 /* PlusJakartaSans-Bold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -271,6 +293,8 @@
 				D10000000000000000000B08 /* DiracoServices.swift in Sources */,
 				D10000000000000000000B20 /* OnboardingViewController.swift in Sources */,
 				D10000000000000000000B21 /* BrandFonts.swift in Sources */,
+				D10000000000000000000B30 /* LoginViewController.swift in Sources */,
+				D10000000000000000000B31 /* AuthComponents.swift in Sources */,
 				D10000000000000000000B05 /* DiroCore.cpp in Sources */,
 				D10000000000000000000B07 /* DiroCoreBridge.cpp in Sources */,
 			);

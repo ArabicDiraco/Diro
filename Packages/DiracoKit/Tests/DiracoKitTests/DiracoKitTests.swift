@@ -48,6 +48,7 @@ final class DiracoKitTests: XCTestCase {
         XCTAssertTrue(req.url.absoluteString.contains("state=s1"))
         XCTAssertTrue(req.url.absoluteString.contains("redirect_uri=diro://auth/callback"))
         XCTAssertEqual(auth.configuration.callbackScheme, "diro")
+        XCTAssertTrue(auth.signInRequest(state: "s2", email: "a@b.co").url.absoluteString.contains("login_hint=a@b.co"))
     }
 
     func testPaymentLinkParsing() {

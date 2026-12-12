@@ -8,6 +8,7 @@ results to the Xcode console.
 Diro/
   AppDelegate.swift          Swift entry point (@main), shows the onboarding screen
   Onboarding/                Landing page: OnboardingViewController, BrandFonts
+  Login/                     Sign-in screen in the ArabicDiraco.auth design
   Resources/                 Assets.xcassets (logo from the brand kit), Plus Jakarta Sans fonts
   DiroEngine.swift           Swift code that calls into C++ and C#
   Diro-Bridging-Header.h     Makes the C APIs below visible to Swift
@@ -38,6 +39,27 @@ From the brand kit (`ArabicDiraco.kitpack`):
   registered at launch (`BrandFonts.swift`), so no Info.plist entry is needed.
 
 `docs/onboarding.png` is an HTML mock-up with the same sizes, not a simulator screenshot.
+
+## Sign-in screen
+
+![Sign-in, step 1 and step 2](docs/login.png)
+
+After onboarding the app shows `Login/LoginViewController.swift`, built after the newest sign-in
+page of ArabicDiraco.auth (branch `claude/sharp-rubin-s0ev4h`, `frontend/src/app/features/login`):
+white header with the Arabic Diraco logo and a thin grey line, *Step 1 of 2* with a two-part track,
+an email field with a grey border (blue with a soft ring while typing), a navy pill button, and
+blue *Forgot password?* and *Sign up* links. Step 2 shows the email with *Edit* and the Technology
+Agreement checkbox. Colours are in `Login/AuthComponents.swift` (`AuthColors`), taken from the
+page's `styles.scss`.
+
+*Sign in* opens auth.diraco.com in Apple's secure sign-in sheet through `DiracoAuth`, with the
+email passed on as `login_hint`. The password, passkey or code is typed there, never into the app,
+as on the web page in its Auth0 mode. *Forgot password?* and *Sign up* open those pages of
+auth.diraco.com with the email filled in. Until `authBrokerURL` is set in `DiracoServices.swift`,
+*Sign in* shows "Sign-in is unavailable right now."
+
+`docs/login.png` is an HTML mock-up with the same sizes, fonts and colours, not a simulator
+screenshot.
 
 ## DIRACO SDKs
 

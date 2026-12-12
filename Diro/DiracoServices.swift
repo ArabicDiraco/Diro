@@ -22,6 +22,9 @@ enum DiracoServices {
     /// Sign-in broker (your server holding the SSO client secret). Nil turns sign-in off.
     static let authBrokerURL: URL? = nil
 
+    /// The DIRACO auth platform (forgot password, sign up, account settings).
+    static let authSiteURL = URL(string: "https://auth.diraco.com")!
+
     /// Callback registered for this app at auth.diraco.com.
     static let authCallbackURL = URL(string: "diro://auth/callback")!
 
@@ -36,15 +39,16 @@ enum DiracoServices {
             startURL: broker.appendingPathComponent("auth/mobile/start"),
             tokenURL: broker.appendingPathComponent("auth/mobile/token"),
             callbackURL: authCallbackURL,
-            accountURL: URL(string: "https://auth.diraco.com")
+            accountURL: authSiteURL
         ))
     }
 
     /// Signs in with auth.diraco.com in a secure browser sheet over `window`.
+    /// Returns nil when sign-in is not configured (no broker address).
     @MainActor
-    static func signIn(over window: UIWindow?) async throws -> DiracoUser? {
+    static func signIn(over window: UIWindow?, email: String? = nil) async throws -> DiracoUser? {
         guard let auth else { return nil }
-        return try await auth.signIn(presentingFrom: window).user
+        return try await auth.signIn(presentingFrom: window, email: email).user
     }
 
     // MARK: Demo (console only, like the rest of the app)

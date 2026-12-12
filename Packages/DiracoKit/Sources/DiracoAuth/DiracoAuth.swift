@@ -75,14 +75,18 @@ public final class DiracoAuth: @unchecked Sendable {
         return try? JSONDecoder().decode(Session.self, from: data)
     }
 
-    /// The address to open for sign-in, with a fresh `state`.
-    public func signInRequest(state: String = PKCE.randomURLSafeString()) -> (url: URL, state: String) {
+    /// The address to open for sign-in, with a fresh `state`. `email` is passed on as
+    /// `login_hint`, so the sign-in page can fill it in.
+    public func signInRequest(state: String = PKCE.randomURLSafeString(), email: String? = nil) -> (url: URL, state: String) {
         var c = URLComponents(url: configuration.startURL, resolvingAgainstBaseURL: false)!
         c.queryItems = (c.queryItems ?? []) + [
             URLQueryItem(name: "state", value: state),
             URLQueryItem(name: "redirect_uri", value: configuration.callbackURL.absoluteString),
             URLQueryItem(name: "scopes", value: configuration.scopes),
         ]
+        if let email, !email.isEmpty {
+            c.queryItems?.append(URLQueryItem(name: "login_hint", value: email))
+        }
         return (c.url!, state)
     }
 
@@ -107,8 +111,8 @@ public final class DiracoAuth: @unchecked Sendable {
     /// Runs the whole sign-in in a secure browser sheet over `anchor`.
     @MainActor
     @discardableResult
-    public func signIn(presentingFrom anchor: ASPresentationAnchor?) async throws -> Session {
-        let request = signInRequest()
+    public func signIn(presentingFrom anchor: ASPresentationAnchor?, email: String? = nil) async throws -> Session {
+        let request = signInRequest(email: email)
         let web = WebSignIn(anchor: anchor)
         let callback = try await web.start(url: request.url, callbackScheme: configuration.callbackScheme)
         return try await completeSignIn(callbackURL: callback, state: request.state)
