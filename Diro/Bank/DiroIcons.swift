@@ -36,7 +36,8 @@ enum DiroIcons {
     /// The icon for an SF Symbol name, drawn about as large as that symbol would be at
     /// `pointSize`, as a template image (it takes the tint colour). Nil when there is none.
     static func image(for symbol: String, pointSize: CGFloat) -> UIImage? {
-        guard let asset = names[symbol] else { return nil }
+        // Either an SF Symbol name from the list, or one of the icons by its own name ("icon-…").
+        guard let asset = names[symbol] ?? (symbol.hasPrefix("icon-") ? symbol : nil) else { return nil }
         let side = (pointSize * 1.3).rounded()
         let key = "\(asset)@\(side)" as NSString
         if let cached = cache.object(forKey: key) { return cached }

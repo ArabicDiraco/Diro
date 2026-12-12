@@ -61,10 +61,28 @@ final class WalletStore {
         var isRecommended: Bool { self == .bank }
     }
 
+    /// A savings pot: your own, or one shared with your family.
+    struct SavingsGoal: Identifiable, Equatable {
+        let id = UUID()
+        let name: String
+        let saved: Decimal
+        let target: Decimal
+        /// Initials of the people who save into it; empty for your own savings.
+        let members: [String]
+
+        var isFamily: Bool { !members.isEmpty }
+        /// 0…1
+        var progress: Double {
+            guard target > 0 else { return 0 }
+            return min(max(NSDecimalNumber(decimal: saved / target).doubleValue, 0), 1)
+        }
+    }
+
     let currency = "AED"
     private(set) var balance: Decimal
     private(set) var transactions: [Transaction]
     private(set) var cards: [Card]
+    private(set) var savings: [SavingsGoal]
 
     private init() {
         let now = Date()
@@ -79,6 +97,10 @@ final class WalletStore {
         cards = [
             Card(name: "Digital card", last4: "4487", kind: .digital, isLocked: false),
             Card(name: "Physical card", last4: "9021", kind: .physical, isLocked: false),
+        ]
+        savings = [
+            SavingsGoal(name: "Savings", saved: 1_250, target: 5_000, members: []),
+            SavingsGoal(name: "Family savings", saved: 3_400, target: 10_000, members: ["SA", "OM", "LM"]),
         ]
     }
 
