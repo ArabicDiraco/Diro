@@ -1,0 +1,81 @@
+import DiracoAPI
+import DiracoAuth
+import DiracoPay
+import Foundation
+import UIKit
+
+/// The DIRACO SDKs (Packages/DiracoKit) as the app uses them.
+///
+/// Only public addresses go here. Keys and client secrets never ship in the app:
+/// the Diraco Pay service key stays on the Diro server, and the SSO client secret
+/// stays on the sign-in broker (see Packages/DiracoKit/README.md).
+enum DiracoServices {
+
+    // MARK: Configuration (fill in your addresses)
+
+    /// DIRACO API, for example `https://api.diraco.com`. Nil skips the API calls.
+    static let apiBaseURL: URL? = nil
+
+    /// Diro checkout, where payment links are paid. Replace with your Diro address.
+    static let checkoutBaseURL = URL(string: "https://diro.diraco.com")!
+
+    /// Sign-in broker (your server holding the SSO client secret). Nil turns sign-in off.
+    static let authBrokerURL: URL? = nil
+
+    /// Callback registered for this app at auth.diraco.com.
+    static let authCallbackURL = URL(string: "diro://auth/callback")!
+
+    // MARK: Clients
+
+    static let api: DiracoAPIClient? = apiBaseURL.map { DiracoAPIClient(baseURL: $0) }
+
+    static let pay = DiracoPay(checkoutBaseURL: checkoutBaseURL)
+
+    static let auth: DiracoAuth? = authBrokerURL.map { broker in
+        DiracoAuth(configuration: .init(
+            startURL: broker.appendingPathComponent("auth/mobile/start"),
+            tokenURL: broker.appendingPathComponent("auth/mobile/token"),
+            callbackURL: authCallbackURL,
+            accountURL: URL(string: "https://auth.diraco.com")
+        ))
+    }
+
+    /// Signs in with auth.diraco.com in a secure browser sheet over `window`.
+    @MainActor
+    static func signIn(over window: UIWindow?) async throws -> DiracoUser? {
+        guard let auth else { return nil }
+        return try await auth.signIn(presentingFrom: window).user
+    }
+
+    // MARK: Demo (console only, like the rest of the app)
+
+    static func runDemo() {
+        print("=== Diro: DIRACO SDKs (DiracoKit \(DiracoKitVersion.current)) ===")
+
+        let sample = "https://pay.diraco.com/l/DEMO42"
+        if let link = PaymentLink(sample) {
+            print("[Pay]  link \(sample) -> checkout \(pay.checkoutURL(for: link))")
+        }
+
+        if let user = auth?.currentSession?.user {
+            print("[Auth] signed in as \(user.name ?? user.email ?? user.id)")
+        } else {
+            print("[Auth] \(auth == nil ? "not configured (set authBrokerURL)" : "signed out")")
+        }
+
+        guard let api else {
+            print("[API]  not configured (set apiBaseURL)")
+            return
+        }
+        Task {
+            do {
+                let status = try await api.status()
+                print("[API]  status = \(status.status), version \(status.version)")
+                let news = try await api.news(pageSize: 3)
+                for article in news.items { print("[API]  news: \(article.title)") }
+            } catch {
+                print("[API]  error: \(error)")
+            }
+        }
+    }
+}

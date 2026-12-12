@@ -18,6 +18,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         self.window = window
 
         DiroEngine.runDemo()
+        DiracoServices.runDemo()
         return true
     }
 }

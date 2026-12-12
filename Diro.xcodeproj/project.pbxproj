@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 56;
+	objectVersion = 60;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -11,6 +11,10 @@
 		D10000000000000000000B02 /* DiroEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F02 /* DiroEngine.swift */; };
 		D10000000000000000000B05 /* DiroCore.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F05 /* DiroCore.cpp */; };
 		D10000000000000000000B07 /* DiroCoreBridge.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F07 /* DiroCoreBridge.cpp */; };
+		D10000000000000000000B08 /* DiracoServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F15 /* DiracoServices.swift */; };
+		D10000000000000000000B10 /* DiracoAPI in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000000901 /* DiracoAPI */; };
+		D10000000000000000000B11 /* DiracoAuth in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000000902 /* DiracoAuth */; };
+		D10000000000000000000B12 /* DiracoPay in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000000903 /* DiracoPay */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -28,6 +32,7 @@
 		D10000000000000000000F12 /* DiroManaged.csproj */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = DiroManaged.csproj; sourceTree = "<group>"; };
 		D10000000000000000000F13 /* build-dotnet.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "build-dotnet.sh"; sourceTree = "<group>"; };
 		D10000000000000000000F14 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		D10000000000000000000F15 /* DiracoServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiracoServices.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -35,6 +40,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D10000000000000000000B10 /* DiracoAPI in Frameworks */,
+				D10000000000000000000B11 /* DiracoAuth in Frameworks */,
+				D10000000000000000000B12 /* DiracoPay in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -57,6 +65,7 @@
 			children = (
 				D10000000000000000000F01 /* AppDelegate.swift */,
 				D10000000000000000000F02 /* DiroEngine.swift */,
+				D10000000000000000000F15 /* DiracoServices.swift */,
 				D10000000000000000000F03 /* Diro-Bridging-Header.h */,
 				D10000000000000000000A02 /* Cpp */,
 				D10000000000000000000A03 /* CSharp */,
@@ -126,6 +135,11 @@
 			dependencies = (
 			);
 			name = Diro;
+			packageProductDependencies = (
+				D10000000000000000000901 /* DiracoAPI */,
+				D10000000000000000000902 /* DiracoAuth */,
+				D10000000000000000000903 /* DiracoPay */,
+			);
 			productName = Diro;
 			productReference = D10000000000000000000F09 /* Diro.app */;
 			productType = "com.apple.product-type.application";
@@ -154,6 +168,9 @@
 				Base,
 			);
 			mainGroup = D10000000000000000000A00;
+			packageReferences = (
+				D10000000000000000000801 /* XCLocalSwiftPackageReference "Packages/DiracoKit" */,
+			);
 			productRefGroup = D10000000000000000000A04 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -207,6 +224,7 @@
 			files = (
 				D10000000000000000000B01 /* AppDelegate.swift in Sources */,
 				D10000000000000000000B02 /* DiroEngine.swift in Sources */,
+				D10000000000000000000B08 /* DiracoServices.swift in Sources */,
 				D10000000000000000000B05 /* DiroCore.cpp in Sources */,
 				D10000000000000000000B07 /* DiroCoreBridge.cpp in Sources */,
 			);
@@ -353,6 +371,31 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		D10000000000000000000801 /* XCLocalSwiftPackageReference "Packages/DiracoKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/DiracoKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		D10000000000000000000901 /* DiracoAPI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D10000000000000000000801 /* XCLocalSwiftPackageReference "Packages/DiracoKit" */;
+			productName = DiracoAPI;
+		};
+		D10000000000000000000902 /* DiracoAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D10000000000000000000801 /* XCLocalSwiftPackageReference "Packages/DiracoKit" */;
+			productName = DiracoAuth;
+		};
+		D10000000000000000000903 /* DiracoPay */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D10000000000000000000801 /* XCLocalSwiftPackageReference "Packages/DiracoKit" */;
+			productName = DiracoPay;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = D10000000000000000000601 /* Project object */;
 }

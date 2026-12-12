@@ -15,9 +15,23 @@ Diro/
 DiroManaged/
   DiroManaged.csproj         C# library, compiled with NativeAOT to a static lib
   Exports.cs, Logic.cs       C# code; [UnmanagedCallersOnly] exports
+Diro/DiracoServices.swift    DIRACO API, Diraco Pay and DIRACO auth, as the app uses them
+Packages/DiracoKit/          Swift package with the DIRACO SDKs (DiracoAPI, DiracoAuth, DiracoPay)
 scripts/build-dotnet.sh      Xcode build phase that compiles the C# part
 Diro.xcodeproj               The Xcode project
 ```
+
+## DIRACO SDKs
+
+`Packages/DiracoKit` is a local Swift package linked into the app with three products:
+
+- **DiracoAPI**: the DIRACO API (status, news, OAuth 2.0 with PKCE).
+- **DiracoAuth**: sign-in with auth.diraco.com through a small broker server that holds the
+  client secret.
+- **DiracoPay**: reads Diraco Pay links and QR codes and opens them in the Diro checkout.
+
+Fill in the addresses at the top of `Diro/DiracoServices.swift`. No keys or secrets go in the app;
+see `Packages/DiracoKit/README.md` for why, and for the broker.
 
 ## How the languages connect
 
@@ -31,7 +45,7 @@ Diro.xcodeproj               The Xcode project
 
 ## Requirements
 
-- A Mac with Xcode 15 or later
+- A Mac with Xcode 15 or later (the project uses a local Swift package)
 - The **.NET 10 SDK** from Microsoft: https://dotnet.microsoft.com/download
   (no .NET workloads needed; NativeAOT for iOS only runs on macOS)
 
@@ -54,6 +68,10 @@ Expected console output:
 [C#]  greeting            = Hello, Swift! Greetings from C#.
 [C#]  runtime             = .NET 10.0.x on iossimulator-arm64
 [Mix] C# add(C++ fib(20), 1) = 6766
+=== Diro: DIRACO SDKs (DiracoKit 1.0.0) ===
+[Pay]  link https://pay.diraco.com/l/DEMO42 -> checkout https://diro.diraco.com/l/DEMO42
+[Auth] not configured (set authBrokerURL)
+[API]  not configured (set apiBaseURL)
 ```
 
 ## How the C# build works
