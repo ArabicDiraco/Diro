@@ -32,6 +32,7 @@
 		D10000000000000000000B45 /* AddMoneyViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F45 /* AddMoneyViewController.swift */; };
 		D10000000000000000000B46 /* ChooseCardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F46 /* ChooseCardViewController.swift */; };
 		D10000000000000000000B47 /* BankTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F47 /* BankTabs.swift */; };
+		D10000000000000000000B50 /* PayLinkViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F50 /* PayLinkViewController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -68,6 +69,7 @@
 		D10000000000000000000F45 /* AddMoneyViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddMoneyViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F46 /* ChooseCardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChooseCardViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F47 /* BankTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankTabs.swift; sourceTree = "<group>"; };
+		D10000000000000000000F50 /* PayLinkViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PayLinkViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -207,6 +209,7 @@
 				D10000000000000000000F45 /* AddMoneyViewController.swift */,
 				D10000000000000000000F46 /* ChooseCardViewController.swift */,
 				D10000000000000000000F47 /* BankTabs.swift */,
+				D10000000000000000000F50 /* PayLinkViewController.swift */,
 			);
 			path = Bank;
 			sourceTree = "<group>";
@@ -335,6 +338,7 @@
 				D10000000000000000000B45 /* AddMoneyViewController.swift in Sources */,
 				D10000000000000000000B46 /* ChooseCardViewController.swift in Sources */,
 				D10000000000000000000B47 /* BankTabs.swift in Sources */,
+				D10000000000000000000B50 /* PayLinkViewController.swift in Sources */,
 				D10000000000000000000B05 /* DiroCore.cpp in Sources */,
 				D10000000000000000000B07 /* DiroCoreBridge.cpp in Sources */,
 			);
@@ -405,6 +409,7 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = "$(SRCROOT)/Diro";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Diro uses the camera to scan Diraco Pay QR codes.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -437,6 +442,7 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = "$(SRCROOT)/Diro";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Diro uses the camera to scan Diraco Pay QR codes.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

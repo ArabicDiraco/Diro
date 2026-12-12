@@ -89,6 +89,8 @@ After sign-in the app opens four tabs (`Bank/BankTabs.swift`):
 - **Add money** (`AddMoneyViewController`, a sheet): amount with 100 / 200 / 500 / own amount,
   payment methods with *Pay by bank* recommended and pre-selected (the chosen method explains
   itself), then *Confirm* with the linked account and *Link a new account*, then *Money added*.
+- **Pay a link** (`PayLinkViewController`, from Home): scan a Diraco Pay QR code with the camera,
+  or paste a payment link or its code, then pay it in the Diro checkout (see below).
 - **Activity**: every transaction, grouped by day.
 - **Cards**: your cards with Lock / Unlock, and *Get a new card*, which opens **Choose your card**
   (`ChooseCardViewController`): physical or digital, with what each offers.
@@ -106,6 +108,27 @@ sample user; in Release it shows "Sign-in is unavailable right now."
 
 `docs/bank.png` is an HTML mock-up with the same sizes, fonts and colours, not a simulator
 screenshot.
+
+## Paying a Diraco Pay link (Diro checkout)
+
+![Pay a link](docs/paylink.png)
+
+Diraco Pay links and QR codes are paid in **Diraco Diro**, the hosted checkout
+([ArabicDiraco/DiracoDiro](https://github.com/ArabicDiraco/DiracoDiro), `https://<diro>/l/{code}`).
+The app does not rebuild that checkout: Diro reads the link and takes the payment with the Diraco
+Pay service key, which stays on the Diro server. So *Pay a link* opens Diro's own page in an
+in-app Safari sheet (`DiracoPay.presentCheckout`), and card details are typed there, never into
+this app.
+
+- Accepted: a full link (`https://<diro>/l/{code}` or the old `https://pay.diraco.com/l/{code}`) or,
+  when pasted, a bare code. From a QR code only a full link counts.
+- Only the code is kept. The address opened is always `checkoutBaseURL` + `/l/{code}`, so a QR
+  code cannot send people to another website.
+- Set `checkoutBaseURL` in `Diro/DiracoServices.swift` to Diro's public address (the same address
+  as `DIRO_URL` in Diraco Pay). The default `https://diro.diraco.com` is a placeholder.
+- The camera permission text is the `NSCameraUsageDescription` build setting of the Diro target.
+- Diro is in sandbox mode: no card is charged and no crypto moves until a licensed payment partner
+  is connected in the Diraco Pay backend.
 
 ## DIRACO SDKs
 

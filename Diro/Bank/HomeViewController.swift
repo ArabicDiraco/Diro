@@ -1,6 +1,7 @@
 import UIKit
 
-/// Home: greeting, balance, Add money and Withdraw, the cards, quick actions and recent activity.
+/// Home: greeting, balance, Add money and Withdraw, the cards, quick actions (Add money, Pay a link,
+/// Card details, Lock card) and recent activity.
 final class HomeViewController: UIViewController, UICollectionViewDataSource {
     private let store = WalletStore.shared
     private let userName: String?
@@ -170,10 +171,12 @@ final class HomeViewController: UIViewController, UICollectionViewDataSource {
     private func quickActions() -> UIView {
         let add = QuickActionButton(title: "Add money", icon: "plus")
         add.addTarget(self, action: #selector(addMoney), for: .touchUpInside)
+        let payButton = QuickActionButton(title: "Pay a link", icon: "qrcode.viewfinder")
+        payButton.addTarget(self, action: #selector(payLinkTapped), for: .touchUpInside)
         let details = QuickActionButton(title: "Card details", icon: "creditcard")
         details.addTarget(self, action: #selector(cardDetails), for: .touchUpInside)
         lockAction.addTarget(self, action: #selector(toggleLock), for: .touchUpInside)
-        let row = Bank.hstack([add, details, lockAction], spacing: 8, alignment: .top)
+        let row = Bank.hstack([add, payButton, details, lockAction], spacing: 4, alignment: .top)
         row.distribution = .fillEqually
         return row
     }
@@ -258,6 +261,11 @@ final class HomeViewController: UIViewController, UICollectionViewDataSource {
             }
         })
         present(alert, animated: true)
+    }
+
+    /// Scan or paste a Diraco Pay link and pay it in the Diro checkout.
+    @objc private func payLinkTapped() {
+        present(PayLinkViewController.inSheet(), animated: true)
     }
 
     @objc private func newCard() {
