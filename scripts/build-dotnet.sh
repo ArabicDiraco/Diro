@@ -1,0 +1,60 @@
+#!/bin/bash
+# Xcode "Run Script" build phase: compiles DiroManaged (C#) with NativeAOT into
+# a static library for the platform/arch being built, and writes a linker
+# response file ($DIRO_DOTNET_OUT/link.rsp) that OTHER_LDFLAGS pulls in.
+set -euo pipefail
+
+# Xcode's PATH does not include the usual .NET install locations.
+for d in "$HOME/.dotnet" /usr/local/share/dotnet /opt/homebrew/bin /usr/local/bin; do
+  [ -x "$d/dotnet" ] && export PATH="$d:$PATH"
+done
+command -v dotnet >/dev/null || {
+  echo "error: dotnet not found. Install the .NET 10+ SDK from https://dotnet.microsoft.com/download" >&2
+  exit 1
+}
+
+ARCH="${NATIVE_ARCH_ACTUAL:-arm64}"
+[ -n "${ARCHS:-}" ] && ARCH="${ARCHS%% *}"   # one arch per build (ONLY_ACTIVE_ARCH=YES)
+case "$PLATFORM_NAME:$ARCH" in
+  iphoneos:arm64)          RID=ios-arm64 ;;
+  iphonesimulator:arm64)   RID=iossimulator-arm64 ;;
+  iphonesimulator:x86_64)  RID=iossimulator-x64 ;;
+  *) echo "error: unsupported platform/arch $PLATFORM_NAME/$ARCH" >&2; exit 1 ;;
+esac
+
+CONFIG="${CONFIGURATION:-Debug}"
+OUT="${DIRO_DOTNET_OUT:?DIRO_DOTNET_OUT not set}"
+PUBLISH_DIR="$OUT/$RID"
+PROJECT="$SRCROOT/DiroManaged/DiroManaged.csproj"
+
+echo "Building C# library for $RID ($CONFIG)"
+dotnet publish "$PROJECT" -c "$CONFIG" -r "$RID" \
+  -p:PublishAot=true -p:NativeLib=Static \
+  -o "$PUBLISH_DIR" --nologo
+
+LIB="$PUBLISH_DIR/DiroManaged.a"
+[ -f "$LIB" ] || { echo "error: $LIB was not produced" >&2; exit 1; }
+
+# Paths to the NativeAOT runtime libraries, written by the csproj.
+ILC_SDK="$(sed -n 's/^IlcSdkPath=//p' "$PUBLISH_DIR/ilc-paths.txt")"
+ILC_FW="$(sed -n 's/^IlcFrameworkNativePath=//p' "$PUBLISH_DIR/ilc-paths.txt")"
+ILC_SDK="${ILC_SDK%/}"; ILC_FW="${ILC_FW%/}"
+
+{
+  echo "\"$LIB\""
+  echo "\"$ILC_SDK/libbootstrapperdll.o\""
+  # NativeAOT runtime (names as of .NET 10; missing ones are skipped).
+  for f in libRuntime.WorkstationGC.a libRuntime.VxsortDisabled.a libeventpipe-disabled.a \
+           libstandalonegc-disabled.a libstdc++compat.a; do
+    [ -f "$ILC_SDK/$f" ] && echo "\"$ILC_SDK/$f\""
+  done
+  # Native parts of the base class library, plus their helpers.
+  for f in "$ILC_FW"/libSystem.*.a "$ILC_FW"/libbrotli*.a "$ILC_FW"/libaotminipal.a "$ILC_SDK"/libaotminipal.a; do
+    [ -f "$f" ] && echo "\"$f\""
+  done
+  if [ -f "$ILC_FW/libz.a" ]; then echo "\"$ILC_FW/libz.a\""; else echo "-lz"; fi
+  echo "-lc++ -licucore"
+  echo "-framework Foundation -framework CoreFoundation -framework Security -framework CryptoKit"
+} > "$OUT/link.rsp"
+
+echo "Wrote $OUT/link.rsp"

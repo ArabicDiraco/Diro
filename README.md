@@ -1,0 +1,81 @@
+# Diro
+
+An iOS app for Xcode written in **Swift**, **C++** and **C#**, with no user interface:
+no storyboard, no SwiftUI and no on-screen controls. The app opens an empty window
+and prints its results to the Xcode console.
+
+```
+Diro/
+  AppDelegate.swift          Swift entry point (@main), empty window
+  DiroEngine.swift           Swift code that calls into C++ and C#
+  Diro-Bridging-Header.h     Makes the C APIs below visible to Swift
+  Cpp/DiroCore.hpp/.cpp      C++ core (Fibonacci, prime sieve, string reverse)
+  Cpp/DiroCoreBridge.h/.cpp  extern "C" wrapper over the C++ core
+  CSharp/DiroManaged.h       C declarations of the functions C# exports
+DiroManaged/
+  DiroManaged.csproj         C# library, compiled with NativeAOT to a static lib
+  Exports.cs, Logic.cs       C# code; [UnmanagedCallersOnly] exports
+scripts/build-dotnet.sh      Xcode build phase that compiles the C# part
+Diro.xcodeproj               The Xcode project
+```
+
+## How the languages connect
+
+- **Swift → C++**: Swift can't call C++ classes through a bridging header, so
+  `DiroCoreBridge.cpp` wraps them in plain C functions (`diro_cpp_*`).
+- **Swift → C#**: the C# library is compiled ahead of time by .NET NativeAOT into a
+  static native library. Methods marked `[UnmanagedCallersOnly(EntryPoint = ...)]`
+  become C functions (`diro_cs_*`), declared in `DiroManaged.h`.
+- Strings returned by either side are allocated there and must be released with
+  `diro_cpp_free` / `diro_cs_free`. `DiroEngine.swift` does this for you.
+
+## Requirements
+
+- A Mac with Xcode 15 or later
+- The **.NET 10 SDK** from Microsoft: https://dotnet.microsoft.com/download
+  (no .NET workloads needed; NativeAOT for iOS only runs on macOS)
+
+## Build and run
+
+1. Open `Diro.xcodeproj`.
+2. For a real device, pick your team under *Signing & Capabilities*, and change the
+   bundle ID `com.example.Diro` if needed.
+3. Pick a simulator or device and press Run. The first build downloads the .NET
+   runtime packs from NuGet and takes a minute or two.
+
+Expected console output:
+
+```
+=== Diro: Swift + C++ + C# ===
+[C++] fibonacci(50)       = 12586269025
+[C++] primes <= 1_000_000 = 78498
+[C++] reverse("Diro")     = oriD
+[C#]  add(40, 2)          = 42
+[C#]  greeting            = Hello, Swift! Greetings from C#.
+[C#]  runtime             = .NET 10.0.x on iossimulator-arm64
+[Mix] C# add(C++ fib(20), 1) = 6766
+```
+
+## How the C# build works
+
+The *Build C# (NativeAOT)* build phase runs `scripts/build-dotnet.sh`, which:
+
+1. picks the runtime identifier (`ios-arm64`, `iossimulator-arm64` or
+   `iossimulator-x64`) from the platform and architecture Xcode is building for;
+2. runs `dotnet publish -r <rid> -p:PublishAot=true -p:NativeLib=Static`;
+3. writes `link.rsp`, a list of the C# library and the NativeAOT runtime libraries,
+   which the linker reads through `OTHER_LDFLAGS = @$(DIRO_DOTNET_OUT)/link.rsp`.
+
+Notes:
+- Each build handles one architecture (`ONLY_ACTIVE_ARCH = YES`).
+- Xcode reruns the C# build only when `Exports.cs`, `Logic.cs`, the `.csproj` or the
+  script changes. If you add a `.cs` file, add it to the build phase's input files.
+- User script sandboxing is off for the target, since the script reads the NuGet
+  cache and runs `dotnet`.
+
+## Adding code
+
+- **C++**: add a function to `DiroCoreBridge.h/.cpp`, then call it from Swift.
+- **C#**: add an `[UnmanagedCallersOnly(EntryPoint = "diro_cs_...")]` method to
+  `Exports.cs` (only blittable types such as `int`, `double` and `IntPtr`), declare
+  it in `DiroManaged.h`, then call it from Swift.

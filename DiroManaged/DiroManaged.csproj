@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    C# library compiled ahead-of-time (NativeAOT) into a static native library
+    that the Xcode target links. Built by scripts/build-dotnet.sh, which Xcode
+    runs as a build phase. Requires the .NET 10 (or later) SDK from Microsoft on the Mac.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <PublishAot>true</PublishAot>
+    <NativeLib>Static</NativeLib>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <!-- The Apple linker strips unused code; keep the managed side lean too. -->
+    <OptimizationPreference>Size</OptimizationPreference>
+  </PropertyGroup>
+
+  <!--
+    After publishing, record where the NativeAOT runtime libraries live, so the
+    build script can hand them to Xcode's linker.
+  -->
+  <Target Name="DiroWriteLinkInfo" AfterTargets="Publish">
+    <WriteLinesToFile
+      File="$(PublishDir)ilc-paths.txt"
+      Overwrite="true"
+      Lines="IlcSdkPath=$(IlcSdkPath);IlcFrameworkNativePath=$(IlcFrameworkNativePath)" />
+  </Target>
+
+</Project>

@@ -1,0 +1,358 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		D10000000000000000000B01 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F01 /* AppDelegate.swift */; };
+		D10000000000000000000B02 /* DiroEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F02 /* DiroEngine.swift */; };
+		D10000000000000000000B05 /* DiroCore.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F05 /* DiroCore.cpp */; };
+		D10000000000000000000B07 /* DiroCoreBridge.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F07 /* DiroCoreBridge.cpp */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		D10000000000000000000F01 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		D10000000000000000000F02 /* DiroEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiroEngine.swift; sourceTree = "<group>"; };
+		D10000000000000000000F03 /* Diro-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Diro-Bridging-Header.h"; sourceTree = "<group>"; };
+		D10000000000000000000F04 /* DiroCore.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = DiroCore.hpp; sourceTree = "<group>"; };
+		D10000000000000000000F05 /* DiroCore.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DiroCore.cpp; sourceTree = "<group>"; };
+		D10000000000000000000F06 /* DiroCoreBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DiroCoreBridge.h; sourceTree = "<group>"; };
+		D10000000000000000000F07 /* DiroCoreBridge.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DiroCoreBridge.cpp; sourceTree = "<group>"; };
+		D10000000000000000000F08 /* DiroManaged.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DiroManaged.h; sourceTree = "<group>"; };
+		D10000000000000000000F09 /* Diro.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Diro.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D10000000000000000000F10 /* Exports.cs */ = {isa = PBXFileReference; lastKnownFileType = text; path = Exports.cs; sourceTree = "<group>"; };
+		D10000000000000000000F11 /* Logic.cs */ = {isa = PBXFileReference; lastKnownFileType = text; path = Logic.cs; sourceTree = "<group>"; };
+		D10000000000000000000F12 /* DiroManaged.csproj */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = DiroManaged.csproj; sourceTree = "<group>"; };
+		D10000000000000000000F13 /* build-dotnet.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "build-dotnet.sh"; sourceTree = "<group>"; };
+		D10000000000000000000F14 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		D10000000000000000000E02 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		D10000000000000000000A00 = {
+			isa = PBXGroup;
+			children = (
+				D10000000000000000000F14 /* README.md */,
+				D10000000000000000000A01 /* Diro */,
+				D10000000000000000000A05 /* DiroManaged */,
+				D10000000000000000000A06 /* scripts */,
+				D10000000000000000000A04 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D10000000000000000000A01 /* Diro */ = {
+			isa = PBXGroup;
+			children = (
+				D10000000000000000000F01 /* AppDelegate.swift */,
+				D10000000000000000000F02 /* DiroEngine.swift */,
+				D10000000000000000000F03 /* Diro-Bridging-Header.h */,
+				D10000000000000000000A02 /* Cpp */,
+				D10000000000000000000A03 /* CSharp */,
+			);
+			path = Diro;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000A02 /* Cpp */ = {
+			isa = PBXGroup;
+			children = (
+				D10000000000000000000F04 /* DiroCore.hpp */,
+				D10000000000000000000F05 /* DiroCore.cpp */,
+				D10000000000000000000F06 /* DiroCoreBridge.h */,
+				D10000000000000000000F07 /* DiroCoreBridge.cpp */,
+			);
+			path = Cpp;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000A03 /* CSharp */ = {
+			isa = PBXGroup;
+			children = (
+				D10000000000000000000F08 /* DiroManaged.h */,
+			);
+			path = CSharp;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000A04 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D10000000000000000000F09 /* Diro.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000A05 /* DiroManaged */ = {
+			isa = PBXGroup;
+			children = (
+				D10000000000000000000F12 /* DiroManaged.csproj */,
+				D10000000000000000000F10 /* Exports.cs */,
+				D10000000000000000000F11 /* Logic.cs */,
+			);
+			path = DiroManaged;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000A06 /* scripts */ = {
+			isa = PBXGroup;
+			children = (
+				D10000000000000000000F13 /* build-dotnet.sh */,
+			);
+			path = scripts;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		D10000000000000000000701 /* Diro */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D10000000000000000000D02 /* Build configuration list for PBXNativeTarget "Diro" */;
+			buildPhases = (
+				D10000000000000000000E04 /* Build C# (NativeAOT) */,
+				D10000000000000000000E01 /* Sources */,
+				D10000000000000000000E02 /* Frameworks */,
+				D10000000000000000000E03 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Diro;
+			productName = Diro;
+			productReference = D10000000000000000000F09 /* Diro.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D10000000000000000000601 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					D10000000000000000000701 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = D10000000000000000000D01 /* Build configuration list for PBXProject "Diro" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = D10000000000000000000A00;
+			productRefGroup = D10000000000000000000A04 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D10000000000000000000701 /* Diro */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		D10000000000000000000E03 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		D10000000000000000000E04 /* Build C# (NativeAOT) */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/scripts/build-dotnet.sh",
+				"$(SRCROOT)/DiroManaged/DiroManaged.csproj",
+				"$(SRCROOT)/DiroManaged/Exports.cs",
+				"$(SRCROOT)/DiroManaged/Logic.cs",
+			);
+			name = "Build C# (NativeAOT)";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DIRO_DOTNET_OUT)/link.rsp",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "\"${SRCROOT}/scripts/build-dotnet.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		D10000000000000000000E01 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D10000000000000000000B01 /* AppDelegate.swift in Sources */,
+				D10000000000000000000B02 /* DiroEngine.swift in Sources */,
+				D10000000000000000000B05 /* DiroCore.cpp in Sources */,
+				D10000000000000000000B07 /* DiroCoreBridge.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		D10000000000000000000C01 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		D10000000000000000000C02 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		D10000000000000000000C03 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				DIRO_DOTNET_OUT = "$(TARGET_TEMP_DIR)/dotnet";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/Diro";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"@$(DIRO_DOTNET_OUT)/link.rsp",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.Diro;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "Diro/Diro-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D10000000000000000000C04 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				DIRO_DOTNET_OUT = "$(TARGET_TEMP_DIR)/dotnet";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/Diro";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"@$(DIRO_DOTNET_OUT)/link.rsp",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.Diro;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "Diro/Diro-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		D10000000000000000000D01 /* Build configuration list for PBXProject "Diro" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D10000000000000000000C01 /* Debug */,
+				D10000000000000000000C02 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D10000000000000000000D02 /* Build configuration list for PBXNativeTarget "Diro" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D10000000000000000000C03 /* Debug */,
+				D10000000000000000000C04 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = D10000000000000000000601 /* Project object */;
+}

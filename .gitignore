@@ -1,0 +1,12 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+
+# .NET
+DiroManaged/bin/
+DiroManaged/obj/
+
+.DS_Store
