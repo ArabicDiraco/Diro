@@ -11,8 +11,9 @@ import UIKit
 /// the password, passkey or code is entered. Passwords are never typed into this app.
 final class LoginViewController: UIViewController, UITextFieldDelegate {
 
-    /// Called after a successful sign-in.
-    var onSignedIn: ((DiracoUser) -> Void)?
+    /// Called after a successful sign-in. In Debug builds without a sign-in broker, called with
+    /// nil so the sandbox bank screens can be tried.
+    var onSignedIn: ((DiracoUser?) -> Void)?
 
     private var step = 1
     private var isLoading = false { didSet { updateButton() } }
@@ -269,7 +270,11 @@ final class LoginViewController: UIViewController, UITextFieldDelegate {
             defer { isLoading = false }
             do {
                 guard let user = try await DiracoServices.signIn(over: view.window, email: email) else {
+                    #if DEBUG
+                    onSignedIn?(nil)   // no broker configured: open the sandbox
+                    #else
                     showError("Sign-in is unavailable right now.")
+                    #endif
                     return
                 }
                 onSignedIn?(user)

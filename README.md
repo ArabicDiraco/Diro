@@ -9,6 +9,7 @@ Diro/
   AppDelegate.swift          Swift entry point (@main), shows the onboarding screen
   Onboarding/                Landing page: OnboardingViewController, BrandFonts
   Login/                     Sign-in screen in the ArabicDiraco.auth design
+  Bank/                      Bank screens: Home, Add money, Activity, Cards, Profile (sample data)
   Resources/                 Assets.xcassets (logo from the brand kit), Plus Jakarta Sans fonts
   DiroEngine.swift           Swift code that calls into C++ and C#
   Diro-Bridging-Header.h     Makes the C APIs below visible to Swift
@@ -59,6 +60,35 @@ auth.diraco.com with the email filled in. Until `authBrokerURL` is set in `Dirac
 *Sign in* shows "Sign-in is unavailable right now."
 
 `docs/login.png` is an HTML mock-up with the same sizes, fonts and colours, not a simulator
+screenshot.
+
+## Bank screens
+
+![Home, Add money, Confirm, Choose your card](docs/bank.png)
+
+After sign-in the app opens four tabs (`Bank/BankTabs.swift`):
+
+- **Home** (`HomeViewController`): greeting, balance with *Balance* and currency tags, *Add money*
+  and *Withdraw*, a swipeable row of cards, quick actions (*Add money*, *Card details*,
+  *Lock card*) and recent activity.
+- **Add money** (`AddMoneyViewController`, a sheet): amount with 100 / 200 / 500 / own amount,
+  payment methods with *Pay by bank* recommended and pre-selected (the chosen method explains
+  itself), then *Confirm* with the linked account and *Link a new account*, then *Money added*.
+- **Activity**: every transaction, grouped by day.
+- **Cards**: your cards with Lock / Unlock, and *Get a new card*, which opens **Choose your card**
+  (`ChooseCardViewController`): physical or digital, with what each offers.
+- **Profile**: name and email, account settings at auth.diraco.com, sign out.
+
+Style: white pages, light grey panels, navy pill buttons and blue actions, Plus Jakarta Sans, and
+the globe mark from the brand kit on the cards (`Bank/BankTheme.swift`).
+
+**Sandbox.** Diro holds no money: balances, cards, top-ups and withdrawals belong to Diraco Pay
+and its backend, which has no wallet endpoints yet. `Bank/WalletStore.swift` keeps sample data in
+memory, every money screen says "Sandbox: … No money moves.", and confirming only adds a sample
+transaction. In Debug builds without a sign-in broker, *Sign in* opens these screens with a
+sample user; in Release it shows "Sign-in is unavailable right now."
+
+`docs/bank.png` is an HTML mock-up with the same sizes, fonts and colours, not a simulator
 screenshot.
 
 ## DIRACO SDKs
