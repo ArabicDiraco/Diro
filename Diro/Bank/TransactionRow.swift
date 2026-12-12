@@ -10,7 +10,7 @@ final class TransactionRow: UIView {
         return f
     }()
 
-    /// - Parameter redOutgoing: show money going out in red (the Home screen does).
+    /// - Parameter redOutgoing: show money going out in red.
     init(_ t: WalletStore.Transaction, store: WalletStore = .shared, redOutgoing: Bool = false) {
         super.init(frame: .zero)
         let incoming = t.amount >= 0

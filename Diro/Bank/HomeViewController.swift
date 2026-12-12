@@ -2,8 +2,8 @@ import UIKit
 
 /// Home. A blue gradient top with the person (initials, greeting and name),
 /// the available balance and Add money, Withdraw and "more"; then a white panel with rounded top
-/// corners holding quick actions, savings and the latest transactions. The cards themselves are on
-/// the Cards tab; Lock card here acts on the main (first) card.
+/// corners holding quick actions and savings. Cards and transactions have their own tabs (Cards,
+/// Activity); Lock card here acts on the main (first) card.
 final class HomeViewController: UIViewController {
     private let store = WalletStore.shared
     private let userName: String?
@@ -13,7 +13,6 @@ final class HomeViewController: UIViewController {
     private let sheet = UIView()
     private let balanceLabel = UILabel()
     private let lockAction = CircleAction(title: "Lock card", icon: "lock")
-    private let transactionsList = Bank.vstack([])
     private let savingsList = Bank.vstack([], spacing: 10)
     /// The card Lock card acts on: the main (first) card.
     private let currentCard = 0
@@ -47,8 +46,7 @@ final class HomeViewController: UIViewController {
         let headerContent = headerContent()
         let sheetContent = Bank.vstack([], spacing: 0)
         for (v, space) in [(quickActions(), 28),
-                           (savingsHeader(), 12), (savingsList, 28),
-                           (transactionsHeader(), 4), (transactionsList, 0)] as [(UIView, CGFloat)] {
+                           (savingsHeader(), 12), (savingsList, 0)] as [(UIView, CGFloat)] {
             sheetContent.addArrangedSubview(v)
             sheetContent.setCustomSpacing(space, after: v)
         }
@@ -202,10 +200,6 @@ final class HomeViewController: UIViewController {
         sectionTitle("Savings", link: ("New goal", #selector(newGoal)))
     }
 
-    private func transactionsHeader() -> UIView {
-        sectionTitle("Transactions", link: ("See all", #selector(seeAll)))
-    }
-
     private func sectionTitle(_ title: String, link: (String, Selector)?) -> UIView {
         let label = Bank.label(title, .bold, 18, color: Bank.text, style: .headline)
         label.accessibilityTraits = .header
@@ -238,14 +232,6 @@ final class HomeViewController: UIViewController {
             let bar = SavingsBar(goal, store: store)
             bar.addAction(UIAction { [weak self] _ in self?.showGoal(goal) }, for: .touchUpInside)
             savingsList.addArrangedSubview(bar)
-        }
-
-        transactionsList.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        if store.transactions.isEmpty {
-            transactionsList.addArrangedSubview(Bank.label("No transactions yet. Add money to get started.", .regular, 14, color: Bank.muted, lines: 0))
-        }
-        for t in store.transactions.prefix(5) {
-            transactionsList.addArrangedSubview(TransactionRow(t, redOutgoing: true))
         }
     }
 
