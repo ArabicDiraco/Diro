@@ -1,12 +1,14 @@
 # Diro
 
-An iOS app for Xcode written in **Swift**, **C++** and **C#**, with no user interface:
-no storyboard, no SwiftUI and no on-screen controls. The app opens an empty window
-and prints its results to the Xcode console.
+An iOS app for Xcode written in **Swift**, **C++** and **C#**. It has no storyboard and no
+SwiftUI: the window shows an onboarding landing page built in UIKit, and the app prints its
+results to the Xcode console.
 
 ```
 Diro/
-  AppDelegate.swift          Swift entry point (@main), empty window
+  AppDelegate.swift          Swift entry point (@main), shows the onboarding screen
+  Onboarding/                Landing page: OnboardingViewController, BrandFonts
+  Resources/                 Assets.xcassets (logo from the brand kit), Plus Jakarta Sans fonts
   DiroEngine.swift           Swift code that calls into C++ and C#
   Diro-Bridging-Header.h     Makes the C APIs below visible to Swift
   Cpp/DiroCore.hpp/.cpp      C++ core (Fibonacci, prime sieve, string reverse)
@@ -20,6 +22,22 @@ Packages/DiracoKit/          Swift package with the DIRACO SDKs (DiracoAPI, Dira
 scripts/build-dotnet.sh      Xcode build phase that compiles the C# part
 Diro.xcodeproj               The Xcode project
 ```
+
+## Onboarding screen
+
+![Onboarding](docs/onboarding.png)
+
+`Onboarding/OnboardingViewController.swift`: dark background with a soft light at the top and a
+deep-blue glow, the Arabic Diraco logo, three short pages, a page indicator and a round arrow
+button (swipe works too). The last page calls `onFinish`. Change the text in `pages`.
+
+From the brand kit (`ArabicDiraco.kitpack`):
+- the logo is `logo/svg/arabic-diraco-logo-negative.svg` with its navy rectangle removed, exported
+  as PNG at 1x, 2x and 3x (`Resources/Assets.xcassets/DiracoLogoNegative`);
+- the fonts are Plus Jakarta Sans ExtraBold and SemiBold, converted from `.woff2` to `.ttf` and
+  registered at launch (`BrandFonts.swift`), so no Info.plist entry is needed.
+
+`docs/onboarding.png` is an HTML mock-up with the same sizes, not a simulator screenshot.
 
 ## DIRACO SDKs
 
