@@ -13,7 +13,7 @@ final class HomeViewController: UIViewController {
     private let sheet = UIView()
     private let balanceLabel = UILabel()
     private let lockAction = CircleAction(title: "Lock card", icon: "lock")
-    private let savingsList = Bank.vstack([], spacing: 10)
+    private let savingsList = Bank.vstack([], spacing: 0)
     /// The card Lock card acts on: the main (first) card.
     private let currentCard = 0
 
@@ -196,8 +196,20 @@ final class HomeViewController: UIViewController {
         return Bank.vstack([title, row], spacing: 14)
     }
 
+    /// "Savings accounts" with a round + button.
     private func savingsHeader() -> UIView {
-        sectionTitle("Savings", link: ("New goal", #selector(newGoal)))
+        let label = Bank.label("Savings accounts", .bold, 18, color: Bank.text, style: .headline)
+        label.accessibilityTraits = .header
+        let add = UIButton(type: .system)
+        add.setImage(Bank.symbol("plus", 16), for: .normal)
+        add.tintColor = Bank.text
+        add.backgroundColor = Bank.panel
+        add.layer.cornerRadius = 20
+        add.accessibilityLabel = "New savings account"
+        add.addTarget(self, action: #selector(newGoal), for: .touchUpInside)
+        add.widthAnchor.constraint(equalToConstant: 40).isActive = true
+        add.heightAnchor.constraint(equalToConstant: 40).isActive = true
+        return Bank.hstack([label, UIView(), add], spacing: 8)
     }
 
     private func sectionTitle(_ title: String, link: (String, Selector)?) -> UIView {
@@ -229,10 +241,20 @@ final class HomeViewController: UIViewController {
 
         savingsList.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for goal in store.savings {
-            let bar = SavingsBar(goal, store: store)
-            bar.addAction(UIAction { [weak self] _ in self?.showGoal(goal) }, for: .touchUpInside)
-            savingsList.addArrangedSubview(bar)
+            let owner = goal.isFamily ? "Family · \(goal.members.count) people" : (userName ?? "You")
+            let row = SavingsRow(goal, owner: owner, store: store)
+            row.addAction(UIAction { [weak self] _ in self?.showGoal(goal) }, for: .touchUpInside)
+            savingsList.addArrangedSubview(row)
         }
+        let total = store.savings.reduce(Decimal(0)) { $0 + $1.saved }
+        let totalLabel = Bank.label("Total", .bold, 17, color: Bank.text, style: .headline)
+        let totalAmount = Bank.label("\(store.currency) \(store.amount(total))", .bold, 17, color: Bank.text, style: .headline)
+        let totalRow = Bank.hstack([totalLabel, UIView(), totalAmount], spacing: 8)
+        totalRow.isLayoutMarginsRelativeArrangement = true
+        totalRow.layoutMargins = UIEdgeInsets(top: 14, left: 0, bottom: 0, right: 0)
+        totalRow.isAccessibilityElement = true
+        totalRow.accessibilityLabel = "Total savings \(store.currency) \(store.amount(total))"
+        savingsList.addArrangedSubview(totalRow)
     }
 
     private func updateCardInfo() {
@@ -294,7 +316,7 @@ final class HomeViewController: UIViewController {
     }
 
     @objc private func newGoal() {
-        notice("New savings goal", "Sandbox: creating savings goals arrives with Diraco Pay savings accounts. Diro only shows sample goals for now.")
+        notice("New savings account", "Sandbox: opening savings accounts arrives with Diraco Pay. Diro only shows sample accounts for now.")
     }
 
     @objc private func seeAll() {
@@ -410,95 +432,45 @@ private final class CircleAction: UIControl {
     }
 }
 
-/// One savings goal: icon, name, "AED saved of target", percentage, a progress bar and, for
-/// family savings, the initials of the people who save into it.
-private final class SavingsBar: UIControl {
-    init(_ goal: WalletStore.SavingsGoal, store: WalletStore) {
+/// One savings account, as a plain row: icon, name, a link line with who it belongs to, and the
+/// amount saved on the right.
+private final class SavingsRow: UIControl {
+    init(_ goal: WalletStore.SavingsGoal, owner: String, store: WalletStore) {
         super.init(frame: .zero)
-        backgroundColor = .white
-        layer.cornerRadius = 16
-        layer.cornerCurve = .continuous
-        layer.borderWidth = 1
-        layer.borderColor = Bank.line.cgColor
+        let icon = UIImageView(image: Bank.symbol(goal.isFamily ? "icon-family" : "icon-savings", 20))
+        icon.tintColor = Bank.blue
+        icon.contentMode = .center
+        icon.setContentHuggingPriority(.required, for: .horizontal)
 
-        let tint = goal.isFamily ? Bank.green : Bank.blue
-        let badge = UIView()
-        badge.backgroundColor = goal.isFamily ? Bank.greenSoft : Bank.blueSoft
-        badge.layer.cornerRadius = 20
-        let icon = UIImageView(image: Bank.symbol(goal.isFamily ? "icon-family" : "icon-savings", 16))
-        icon.tintColor = tint
-        icon.translatesAutoresizingMaskIntoConstraints = false
-        badge.addSubview(icon)
+        let name = Bank.label(goal.name, .bold, 16, color: Bank.text, style: .headline, lines: 2)
+        let link = UIImageView(image: Bank.symbol("icon-link", 12))
+        link.tintColor = Bank.muted
+        link.setContentHuggingPriority(.required, for: .horizontal)
+        let ownerLabel = Bank.label(owner, .regular, 14, color: Bank.muted)
+        let ownerLine = Bank.hstack([link, ownerLabel], spacing: 6)
+        let texts = Bank.vstack([name, ownerLine], spacing: 4, alignment: .leading)
 
-        let name = Bank.label(goal.name, .bold, 15, color: Bank.text)
-        let amounts = Bank.label("\(store.currency) \(store.amount(goal.saved)) of \(store.amount(goal.target))",
-                                 .regular, 12, color: Bank.muted, style: .caption1, lines: 2)
-        let percent = Bank.label("\(Int((goal.progress * 100).rounded()))%", .bold, 15, color: tint)
-        percent.setContentHuggingPriority(.required, for: .horizontal)
-        percent.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let amount = Bank.label("\(store.currency) \(store.amount(goal.saved))", .bold, 16, color: Bank.text, style: .headline)
+        amount.setContentHuggingPriority(.required, for: .horizontal)
+        amount.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-        var right: [UIView] = []
-        if goal.isFamily { right.append(Self.faces(goal.members)) }
-        right.append(percent)
-        let top = Bank.hstack([badge, Bank.vstack([name, amounts], spacing: 2), UIView()] + right, spacing: 12)
-
-        let track = UIView()
-        track.backgroundColor = Bank.line
-        track.layer.cornerRadius = 4
-        let fill = UIView()
-        fill.backgroundColor = tint
-        fill.layer.cornerRadius = 4
-        fill.translatesAutoresizingMaskIntoConstraints = false
-        track.addSubview(fill)
-
-        let stack = Bank.vstack([top, track], spacing: 14)
-        stack.isUserInteractionEnabled = false
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(stack)
+        let row = Bank.hstack([icon, texts, amount], spacing: 16)
+        row.isUserInteractionEnabled = false
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
         NSLayoutConstraint.activate([
-            badge.widthAnchor.constraint(equalToConstant: 40),
-            badge.heightAnchor.constraint(equalToConstant: 40),
-            icon.centerXAnchor.constraint(equalTo: badge.centerXAnchor),
-            icon.centerYAnchor.constraint(equalTo: badge.centerYAnchor),
-            track.heightAnchor.constraint(equalToConstant: 8),
-            fill.topAnchor.constraint(equalTo: track.topAnchor),
-            fill.bottomAnchor.constraint(equalTo: track.bottomAnchor),
-            fill.leadingAnchor.constraint(equalTo: track.leadingAnchor),
-            // A sliver stays visible even at 0%.
-            fill.widthAnchor.constraint(equalTo: track.widthAnchor, multiplier: CGFloat(max(goal.progress, 0.02))),
-            stack.topAnchor.constraint(equalTo: topAnchor, constant: 14),
-            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -16),
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
+            icon.widthAnchor.constraint(equalToConstant: 32),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: 14),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -14),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
-
         isAccessibilityElement = true
         accessibilityTraits = .button
-        accessibilityLabel = "\(goal.name), \(amounts.text ?? ""), \(percent.text ?? "")"
-            + (goal.isFamily ? ", shared with \(goal.members.count) people" : "")
+        accessibilityLabel = "\(goal.name), \(owner), \(amount.text ?? "")"
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override var isHighlighted: Bool { didSet { alpha = isHighlighted ? 0.6 : 1 } }
-
-    /// Small overlapping circles with initials.
-    private static func faces(_ initials: [String]) -> UIView {
-        let colors = [Bank.ink, Bank.blue, Bank.green]
-        let row = UIStackView()
-        row.spacing = -8
-        for (i, text) in initials.prefix(3).enumerated() {
-            let face = Bank.label(text, .bold, 9, color: .white)
-            face.textAlignment = .center
-            face.backgroundColor = colors[i % colors.count]
-            face.layer.cornerRadius = 12
-            face.layer.borderWidth = 2
-            face.layer.borderColor = UIColor.white.cgColor
-            face.clipsToBounds = true
-            face.widthAnchor.constraint(equalToConstant: 24).isActive = true
-            face.heightAnchor.constraint(equalToConstant: 24).isActive = true
-            row.addArrangedSubview(face)
-        }
-        return row
-    }
 }
