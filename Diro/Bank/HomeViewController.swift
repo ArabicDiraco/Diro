@@ -1,8 +1,9 @@
+import SafariServices
 import UIKit
 
 /// Home. A blue gradient top with the person (initials, greeting and name),
 /// the available balance and Add money, Withdraw and "more"; then a white panel with rounded top
-/// corners holding quick actions, savings and short reads. Cards and transactions have their own tabs (Cards,
+/// corners holding quick actions, savings, short reads, points and more options. Cards and transactions have their own tabs (Cards,
 /// Activity); Lock card here acts on the main (first) card.
 final class HomeViewController: UIViewController {
     private let store = WalletStore.shared
@@ -46,7 +47,9 @@ final class HomeViewController: UIViewController {
         let headerContent = headerContent()
         let sheetContent = Bank.vstack([], spacing: 0)
         for (v, space) in [(quickActions(), 28),
-                           (savingsHeader(), 12), (savingsList, 28), (articlesSection(), 0)] as [(UIView, CGFloat)] {
+                           (savingsHeader(), 12), (savingsList, 28), (articlesSection(), 32),
+                           (sectionHeader("Diraco Points"), 12), (pointsRow(), 28),
+                           (sectionHeader("More options"), 4), (moreOptions(), 0)] as [(UIView, CGFloat)] {
             sheetContent.addArrangedSubview(v)
             sheetContent.setCustomSpacing(space, after: v)
         }
@@ -242,6 +245,59 @@ final class HomeViewController: UIViewController {
             row.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor),
         ])
         return bleed
+    }
+
+    private func sectionHeader(_ title: String) -> UIView {
+        let label = Bank.label(title, .bold, 18, color: Bank.text, style: .headline)
+        label.accessibilityTraits = .header
+        return label
+    }
+
+    /// Loyalty points: name and member number on the left, the points on the right.
+    private func pointsRow() -> UIView {
+        let name = Bank.label("Diraco Points", .bold, 16, color: Bank.text, style: .headline)
+        let number = Bank.label(store.pointsNumber, .regular, 14, color: Bank.muted)
+        let points = Bank.label("\(Self.grouped(store.points)) Points", .bold, 16, color: Bank.text, style: .headline)
+        points.setContentHuggingPriority(.required, for: .horizontal)
+        points.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let row = Bank.hstack([Bank.vstack([name, number], spacing: 4), UIView(), points], spacing: 12)
+        let control = TapRow(row)
+        control.accessibilityLabel = "Diraco Points, \(store.pointsNumber), \(points.text ?? "")"
+        control.addAction(UIAction { [weak self] _ in
+            self?.notice("Diraco Points", "Sandbox: sample points. Earning and spending points arrives with Diraco Pay.")
+        }, for: .touchUpInside)
+        return control
+    }
+
+    /// Rows that lead elsewhere: icon, title and an arrow.
+    private func moreOptions() -> UIView {
+        let account = optionRow("Account settings", icon: "icon-settings") { [weak self] in
+            self?.present(SFSafariViewController(url: DiracoServices.authSiteURL), animated: true)
+        }
+        return Bank.vstack([account])
+    }
+
+    private func optionRow(_ title: String, icon: String, action: @escaping () -> Void) -> UIView {
+        let iconView = UIImageView(image: Bank.symbol(icon, 18))
+        iconView.tintColor = Bank.blue
+        iconView.contentMode = .center
+        iconView.widthAnchor.constraint(equalToConstant: 32).isActive = true
+        let label = Bank.label(title, .bold, 16, color: Bank.text, style: .headline)
+        let chevron = UIImageView(image: Bank.symbol("icon-chevron-right", 13))
+        chevron.tintColor = Bank.text
+        chevron.setContentHuggingPriority(.required, for: .horizontal)
+        let control = TapRow(Bank.hstack([iconView, label, UIView(), chevron], spacing: 16))
+        control.accessibilityLabel = title
+        control.addAction(UIAction { _ in action() }, for: .touchUpInside)
+        return control
+    }
+
+    /// "18,950"
+    private static func grouped(_ n: Int) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        f.locale = Locale(identifier: "en_US")
+        return f.string(from: NSNumber(value: n)) ?? "\(n)"
     }
 
     private func sectionTitle(_ title: String, link: (String, Selector)?) -> UIView {
@@ -500,6 +556,28 @@ private final class SavingsRow: UIControl {
         isAccessibilityElement = true
         accessibilityTraits = .button
         accessibilityLabel = "\(goal.name), \(owner), \(amount.text ?? "")"
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var isHighlighted: Bool { didSet { alpha = isHighlighted ? 0.6 : 1 } }
+}
+
+/// A tappable row around any content, 14 points above and below, that dims while pressed.
+private final class TapRow: UIControl {
+    init(_ content: UIView) {
+        super.init(frame: .zero)
+        content.isUserInteractionEnabled = false
+        content.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(content)
+        NSLayoutConstraint.activate([
+            content.topAnchor.constraint(equalTo: topAnchor, constant: 14),
+            content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -14),
+            content.leadingAnchor.constraint(equalTo: leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: trailingAnchor),
+        ])
+        isAccessibilityElement = true
+        accessibilityTraits = .button
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }

@@ -83,6 +83,9 @@ final class WalletStore {
     private(set) var transactions: [Transaction]
     private(set) var cards: [Card]
     private(set) var savings: [SavingsGoal]
+    /// Sample loyalty points and the member number they belong to.
+    let points = 1_250
+    let pointsNumber = "DRP0 0042 9735 8"
 
     private init() {
         let now = Date()
