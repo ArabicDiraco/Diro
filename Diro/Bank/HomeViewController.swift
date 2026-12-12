@@ -3,7 +3,7 @@ import UIKit
 
 /// Home. A blue gradient top with the person (initials, greeting and name),
 /// the available balance and Add money, Withdraw and "more"; then a white panel with rounded top
-/// corners holding quick actions, savings, short reads, points and more options. Cards and transactions have their own tabs (Cards,
+/// corners holding quick actions, savings, Diraco products, points and more options. Cards and transactions have their own tabs (Cards,
 /// Activity); Lock card here acts on the main (first) card.
 final class HomeViewController: UIViewController {
     private let store = WalletStore.shared
@@ -47,7 +47,7 @@ final class HomeViewController: UIViewController {
         let headerContent = headerContent()
         let sheetContent = Bank.vstack([], spacing: 0)
         for (v, space) in [(quickActions(), 28),
-                           (savingsHeader(), 12), (savingsList, 28), (articlesSection(), 32),
+                           (savingsHeader(), 12), (savingsList, 28), (productsSection(), 32),
                            (sectionHeader("Diraco Points"), 12), (pointsRow(), 28),
                            (sectionHeader("More options"), 4), (moreOptions(), 0)] as [(UIView, CGFloat)] {
             sheetContent.addArrangedSubview(v)
@@ -215,13 +215,11 @@ final class HomeViewController: UIViewController {
         return Bank.hstack([label, UIView(), add], spacing: 8)
     }
 
-    /// Short reads in a carousel that runs to the screen edges.
-    private func articlesSection() -> UIView {
-        let row = Bank.hstack(Article.all.map { article -> UIView in
-            let card = ArticleCardView(article)
-            card.addAction(UIAction { [weak self] _ in
-                self?.present(ArticleViewController.inSheet(article), animated: true)
-            }, for: .touchUpInside)
+    /// Diraco products in a carousel that runs to the screen edges.
+    private func productsSection() -> UIView {
+        let row = Bank.hstack(DiracoProduct.all.map { product -> UIView in
+            let card = ProductCardView(product)
+            card.addAction(UIAction { [weak self] _ in self?.openProduct(product) }, for: .touchUpInside)
             return card
         }, spacing: 12, alignment: .top)
         let scroll = UIScrollView()
@@ -382,6 +380,14 @@ final class HomeViewController: UIViewController {
     }
 
     /// Scan or paste a Diraco Pay link and pay it in the Diro checkout.
+    private func openProduct(_ product: DiracoProduct) {
+        switch product.action {
+        case .payLink: payLinkTapped()
+        case .accountSettings: present(SFSafariViewController(url: DiracoServices.authSiteURL), animated: true)
+        case .note(let text): notice(product.name, text)
+        }
+    }
+
     @objc private func payLinkTapped() {
         present(PayLinkViewController.inSheet(), animated: true)
     }
