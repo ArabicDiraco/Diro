@@ -70,10 +70,11 @@ All logos come from the newest brand kit (`ArabicDiraco.kitpack`, branch
 leaves. The kit makes it the only logo for websites and apps; the round globe with the falcon is
 now only for the intro video. In `Resources/Assets.xcassets`:
 
-- `DiracoLogo`: `logo/svg/arabic-diraco-logo.svg`, on the onboarding and sign-in screens;
+- `DiracoLogo`: `logo/svg/arabic-diraco-logo.svg`, on the onboarding and sign-in screens and
+  the physical card;
 - `DiracoLogoNegative`: `logo/svg/arabic-diraco-logo-negative.svg` without its navy rectangle,
-  for dark backgrounds (not used on a screen now);
-- `DiracoMark`: `icon/svg/arabic-diraco-mark.svg`, on the cards.
+  on the digital card;
+- `DiracoMark`: `icon/svg/arabic-diraco-mark.svg`, on the small cards in *Choose your card*.
 
 Each `SOURCE.md` there says where the file came from. When the kit changes, export the SVGs again
 at the same widths.
@@ -129,9 +130,16 @@ After sign-in the app opens four tabs (`Bank/BankTabs.swift`):
   (`ChooseCardViewController`): physical or digital, with what each offers.
 - **Profile**: name and email, account settings at auth.diraco.com, sign out.
 
-Style: white pages, light grey panels, navy pill buttons and blue actions, Plus Jakarta Sans, and
-the logo mark from the brand kit on the cards: navy digital cards, light physical cards
-(`Bank/BankTheme.swift`, `Bank/PaymentCardView.swift`).
+Style: white pages, light grey panels, navy pill buttons and blue actions, Plus Jakarta Sans
+(`Bank/BankTheme.swift`).
+
+![Cards](docs/cards.png)
+
+Cards (`Bank/PaymentCardView.swift`): the Arabic Diraco wordmark at the top left, the card type at
+the top right, the last four digits at the bottom left, and three rising folded ribbons at the
+bottom right in the logo mark's colours (peach, lavender, sky blue). Physical cards are light,
+digital cards navy. The ribbons are drawn in code from fractions of the card, so they fit any size.
+No card network logo is printed; add the network's official artwork once Diraco Pay has one.
 
 **Sandbox.** Diro holds no money: balances, cards, top-ups and withdrawals belong to Diraco Pay
 and its backend, which has no wallet endpoints yet. `Bank/WalletStore.swift` keeps sample data in
