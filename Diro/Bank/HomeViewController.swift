@@ -274,7 +274,12 @@ final class HomeViewController: UIViewController {
         let account = optionRow("Account settings", icon: "icon-settings") { [weak self] in
             self?.present(SFSafariViewController(url: DiracoServices.authSiteURL), animated: true)
         }
-        return Bank.vstack([account])
+        let lookAhead = optionRow("Look ahead", icon: "icon-calendar") { [weak self] in
+            let screen = LookAheadViewController()
+            screen.modalPresentationStyle = .fullScreen
+            self?.present(screen, animated: true)
+        }
+        return Bank.vstack([lookAhead, account])
     }
 
     private func optionRow(_ title: String, icon: String, action: @escaping () -> Void) -> UIView {

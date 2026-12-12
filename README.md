@@ -39,7 +39,7 @@ background video.
 
 ![Diro icons](docs/icons.png)
 
-The app draws its own icons: 28 SVGs in `Resources/Assets.xcassets/Icons` on a 24-point grid with
+The app draws its own icons: 30 SVGs in `Resources/Assets.xcassets/Icons` on a 24-point grid with
 a 1.75 stroke and round ends, in one colour so they take the tint (bottom tabs, quick actions, the
 ••• menu, buttons, cards, activity rows, close buttons). `Bank/DiroIcons.swift` maps SF Symbol
 names to them, and `Bank.symbol(_:_:_:)` uses them first, so the screens keep their SF Symbol
@@ -127,7 +127,11 @@ After sign-in the app opens four tabs (`Bank/BankTabs.swift`):
   are drawn in code in the logo colours; to use a photo, add an image named `article-<id>` (for
   example `article-pay-a-link`) to the asset catalog, using only photos you have the rights to.
   Then *Diraco Points* (member number and points; sample points for now) and *More options*
-  (*Account settings*, which opens auth.diraco.com).
+  (*Look ahead*, and *Account settings*, which opens auth.diraco.com).
+- **Look ahead** (`LookAheadViewController`, full screen from More options): payments planned for
+  the next 30 days, filtered by *Scheduled*, *Projected* or *All*, under a landscape drawn in code
+  (no artwork files). The info button explains the filters. The sample wallet has no planned
+  payments, so it says how far ahead you can look and that nothing is planned until then.
   Cards and transactions are not on Home: they have their own tabs, Cards and Activity.
 - **Add money** (`AddMoneyViewController`, a sheet): amount with 100 / 200 / 500 / own amount,
   payment methods with *Pay by bank* recommended and pre-selected (the chosen method explains
