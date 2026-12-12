@@ -2,8 +2,9 @@ import UIKit
 
 /// Home. A blue gradient top with the person (initials, greeting and name),
 /// the available balance and Add money, Withdraw and "more"; then a white panel with rounded top
-/// corners holding quick actions, the cards and the latest transactions.
-final class HomeViewController: UIViewController, UICollectionViewDataSource {
+/// corners holding quick actions, savings and the latest transactions. The cards themselves are on
+/// the Cards tab; Lock card here acts on the main (first) card.
+final class HomeViewController: UIViewController {
     private let store = WalletStore.shared
     private let userName: String?
 
@@ -11,13 +12,11 @@ final class HomeViewController: UIViewController, UICollectionViewDataSource {
     private let header = HeaderGradientView()
     private let sheet = UIView()
     private let balanceLabel = UILabel()
-    private lazy var cardsView = UICollectionView(frame: .zero, collectionViewLayout: makeCardLayout())
-    private let pageControl = UIPageControl()
-    private let cardCaption = Bank.label("", .semibold, 13, color: Bank.muted, style: .footnote)
     private let lockAction = CircleAction(title: "Lock card", icon: "lock")
     private let transactionsList = Bank.vstack([])
     private let savingsList = Bank.vstack([], spacing: 10)
-    private var currentCard = 0
+    /// The card Lock card acts on: the main (first) card.
+    private let currentCard = 0
 
     init(userName: String?) {
         self.userName = userName
@@ -47,7 +46,7 @@ final class HomeViewController: UIViewController, UICollectionViewDataSource {
 
         let headerContent = headerContent()
         let sheetContent = Bank.vstack([], spacing: 0)
-        for (v, space) in [(quickActions(), 28), (cardsHeader(), 12), (cardsSection(), 28),
+        for (v, space) in [(quickActions(), 28),
                            (savingsHeader(), 12), (savingsList, 28),
                            (transactionsHeader(), 4), (transactionsList, 0)] as [(UIView, CGFloat)] {
             sheetContent.addArrangedSubview(v)
@@ -199,10 +198,6 @@ final class HomeViewController: UIViewController, UICollectionViewDataSource {
         return Bank.vstack([title, row], spacing: 14)
     }
 
-    private func cardsHeader() -> UIView {
-        sectionTitle("Your cards", link: ("New card", #selector(newCard)))
-    }
-
     private func savingsHeader() -> UIView {
         sectionTitle("Savings", link: ("New goal", #selector(newGoal)))
     }
@@ -224,47 +219,6 @@ final class HomeViewController: UIViewController, UICollectionViewDataSource {
         return Bank.hstack(views, spacing: 8)
     }
 
-    private func makeCardLayout() -> UICollectionViewLayout {
-        let item = NSCollectionLayoutItem(layoutSize: .init(widthDimension: .fractionalWidth(1), heightDimension: .fractionalHeight(1)))
-        let group = NSCollectionLayoutGroup.horizontal(layoutSize: .init(widthDimension: .fractionalWidth(0.86), heightDimension: .fractionalHeight(1)), subitems: [item])
-        let section = NSCollectionLayoutSection(group: group)
-        section.orthogonalScrollingBehavior = .groupPagingCentered
-        section.interGroupSpacing = 12
-        section.visibleItemsInvalidationHandler = { [weak self] items, offset, env in
-            guard let self else { return }
-            let center = offset.x + env.container.contentSize.width / 2
-            if let nearest = items.min(by: { abs($0.frame.midX - center) < abs($1.frame.midX - center) }),
-               nearest.indexPath.item != self.currentCard {
-                self.currentCard = nearest.indexPath.item
-                self.updateCardInfo()
-            }
-        }
-        return UICollectionViewCompositionalLayout(section: section)
-    }
-
-    private func cardsSection() -> UIView {
-        cardsView.backgroundColor = .clear
-        cardsView.clipsToBounds = false
-        cardsView.dataSource = self
-        cardsView.register(UICollectionViewCell.self, forCellWithReuseIdentifier: "card")
-        cardsView.heightAnchor.constraint(equalToConstant: 196).isActive = true
-        pageControl.currentPageIndicatorTintColor = Bank.ink
-        pageControl.pageIndicatorTintColor = Bank.line
-        pageControl.isUserInteractionEnabled = false
-        cardCaption.textAlignment = .center
-        // The carousel runs to the screen edges.
-        let bleed = UIView()
-        cardsView.translatesAutoresizingMaskIntoConstraints = false
-        bleed.addSubview(cardsView)
-        NSLayoutConstraint.activate([
-            cardsView.topAnchor.constraint(equalTo: bleed.topAnchor),
-            cardsView.bottomAnchor.constraint(equalTo: bleed.bottomAnchor),
-            cardsView.leadingAnchor.constraint(equalTo: bleed.leadingAnchor, constant: -20),
-            cardsView.trailingAnchor.constraint(equalTo: bleed.trailingAnchor, constant: 20),
-        ])
-        return Bank.vstack([bleed, cardCaption, pageControl], spacing: 8)
-    }
-
     // MARK: Data
 
     @objc private func refresh() {
@@ -277,9 +231,6 @@ final class HomeViewController: UIViewController, UICollectionViewDataSource {
         balanceLabel.attributedText = amount
         balanceLabel.accessibilityLabel = "Available balance \(store.currency) \(store.amount(store.balance))"
 
-        cardsView.reloadData()
-        pageControl.numberOfPages = store.cards.count
-        currentCard = min(currentCard, max(store.cards.count - 1, 0))
         updateCardInfo()
 
         savingsList.arrangedSubviews.forEach { $0.removeFromSuperview() }
@@ -299,25 +250,9 @@ final class HomeViewController: UIViewController, UICollectionViewDataSource {
     }
 
     private func updateCardInfo() {
-        pageControl.currentPage = currentCard
         guard store.cards.indices.contains(currentCard) else { return }
         let card = store.cards[currentCard]
-        cardCaption.text = "\(card.name) •••• \(card.last4)\(card.isLocked ? " · Locked" : "")"
         lockAction.setTitle(card.isLocked ? "Unlock card" : "Lock card", icon: card.isLocked ? "lock.open" : "lock")
-    }
-
-    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        store.cards.count
-    }
-
-    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
-        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "card", for: indexPath)
-        cell.contentView.subviews.forEach { $0.removeFromSuperview() }
-        let card = PaymentCardView(card: store.cards[indexPath.item])
-        card.frame = cell.contentView.bounds
-        card.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        cell.contentView.addSubview(card)
-        return cell
     }
 
     // MARK: Actions
@@ -354,10 +289,9 @@ final class HomeViewController: UIViewController, UICollectionViewDataSource {
         navigationController?.pushViewController(ChooseCardViewController(), animated: true)
     }
 
+    /// The cards have their own tab.
     @objc private func cardDetails() {
-        guard store.cards.indices.contains(currentCard) else { return }
-        let c = store.cards[currentCard]
-        notice(c.name, "Number •••• •••• •••• \(c.last4)\nType \(c.kind.rawValue)\nStatus \(c.isLocked ? "Locked" : "Active")\n\nFull card details appear here once cards are issued through Diraco Pay.")
+        tabBarController?.selectedIndex = 2
     }
 
     @objc private func toggleLock() {
