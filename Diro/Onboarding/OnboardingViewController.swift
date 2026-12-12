@@ -1,7 +1,9 @@
+import AVFoundation
 import UIKit
 
-/// First screen of the app: a dark landing page with a blue glow, the Arabic Diraco logo,
-/// three short pages and a round button that goes to the next page.
+/// First screen of the app: a white landing page with a looping, muted background video at the
+/// top (see `Resources/Video/README.md`), the Arabic Diraco logo, three short pages and a round
+/// button that goes to the next page.
 final class OnboardingViewController: UIViewController {
 
     struct Page {
@@ -23,20 +25,20 @@ final class OnboardingViewController: UIViewController {
     var onFinish: (() -> Void)?
 
     private var index = 0
-    private let background = GlowBackgroundView()
-    private let logo = UIImageView(image: UIImage(named: "DiracoLogoNegative"))
+    private let background = VideoBackgroundView()
+    private let logo = UIImageView(image: UIImage(named: "DiracoLogo"))
     private let headline = UILabel()
     private let body = UILabel()
     private let indicator = PageIndicatorView(count: OnboardingViewController.pages.count)
     private let nextButton = UIButton(type: .system)
     private let text = UIStackView()
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .darkContent }   // the top of the screen is light
+    override var preferredStatusBarStyle: UIStatusBarStyle { .darkContent }   // the screen is white
 
     override func viewDidLoad() {
         super.viewDidLoad()
         BrandFonts.register()
-        view.backgroundColor = Palette.ink
+        view.backgroundColor = Palette.page
 
         background.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(background)
@@ -52,13 +54,13 @@ final class OnboardingViewController: UIViewController {
         body.numberOfLines = 0
         body.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: BrandFonts.semiBold(15))
         body.adjustsFontForContentSizeCategory = true
-        body.textColor = UIColor.white.withAlphaComponent(0.72)
+        body.textColor = Palette.muted
 
         var config = UIButton.Configuration.filled()
         config.image = UIImage(systemName: "arrow.right",
                                withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold))
-        config.baseBackgroundColor = .white
-        config.baseForegroundColor = Palette.ink
+        config.baseBackgroundColor = Palette.ink
+        config.baseForegroundColor = .white
         config.cornerStyle = .capsule
         nextButton.configuration = config
         nextButton.addTarget(self, action: #selector(nextTapped), for: .touchUpInside)
@@ -132,11 +134,11 @@ final class OnboardingViewController: UIViewController {
         let metrics = UIFontMetrics(forTextStyle: .largeTitle)
         let s = NSMutableAttributedString(string: p.lead + "\n", attributes: [
             .font: metrics.scaledFont(for: BrandFonts.semiBold(34)),
-            .foregroundColor: UIColor.white.withAlphaComponent(0.92),
+            .foregroundColor: Palette.lead,
         ])
         s.append(NSAttributedString(string: p.emphasis, attributes: [
             .font: metrics.scaledFont(for: BrandFonts.extraBold(34)),
-            .foregroundColor: UIColor.white,
+            .foregroundColor: Palette.ink,
         ]))
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineHeightMultiple = 1.05
@@ -163,53 +165,110 @@ final class OnboardingViewController: UIViewController {
 
 // MARK: - Colours
 
+/// White page with near-black type, as in the house style.
 enum Palette {
-    /// Near-black with a hint of navy.
-    static let ink = UIColor(red: 0.024, green: 0.039, blue: 0.075, alpha: 1)       // #060A13
-    /// Deep blue of the glow.
-    static let glow = UIColor(red: 0.106, green: 0.231, blue: 0.659, alpha: 1)      // #1B3BA8
-    /// Brand Badge Blue (#2B57A0), for the edge of the glow.
-    static let badgeBlue = UIColor(red: 0.169, green: 0.341, blue: 0.627, alpha: 1)
+    static let page = UIColor.white
+    /// Near-black for the bold line of the headline, the button and the current page.
+    static let ink = UIColor(red: 0.102, green: 0.102, blue: 0.102, alpha: 1)       // #1A1A1A
+    /// Softer grey for the first line of the headline.
+    static let lead = UIColor(red: 0.294, green: 0.333, blue: 0.388, alpha: 1)      // #4B5563
+    /// Grey for the body text.
+    static let muted = UIColor(red: 0.420, green: 0.447, blue: 0.502, alpha: 1)     // #6B7280
 }
 
 // MARK: - Background
 
-/// Soft light at the top fading into a deep-blue glow, then into near-black.
-final class GlowBackgroundView: UIView {
-    private let topLight = CAGradientLayer()
-    private let glow = CAGradientLayer()
+/// A muted video that loops behind the top of the screen and fades into white, so the text
+/// below stays readable. It plays `Video/onboarding-background.mp4` from the app bundle; with
+/// no such file the view is plain white. When Reduce Motion is on, the first frame stays still.
+final class VideoBackgroundView: UIView {
+    static let videoName = "onboarding-background"
+
+    private let playerLayer = AVPlayerLayer()
+    private let fade = CAGradientLayer()
+    private var player: AVQueuePlayer?
+    private var looper: AVPlayerLooper?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
-        backgroundColor = Palette.ink
+        isAccessibilityElement = false
+        backgroundColor = Palette.page
 
-        glow.type = .radial
-        glow.colors = [Palette.glow.cgColor, Palette.glow.withAlphaComponent(0.55).cgColor, Palette.ink.withAlphaComponent(0).cgColor]
-        glow.locations = [0, 0.5, 1]
-        layer.addSublayer(glow)
+        playerLayer.videoGravity = .resizeAspectFill
+        layer.addSublayer(playerLayer)
 
-        topLight.colors = [
-            UIColor(white: 0.88, alpha: 0.95).cgColor,
-            UIColor(white: 0.80, alpha: 0.55).cgColor,
-            Palette.badgeBlue.withAlphaComponent(0.30).cgColor,
-            Palette.glow.withAlphaComponent(0).cgColor,
+        // Light at the very top for the status bar, clear over the video, then solid white
+        // from just above the logo down.
+        let white = Palette.page
+        fade.colors = [
+            white.withAlphaComponent(0.55).cgColor,
+            white.withAlphaComponent(0).cgColor,
+            white.withAlphaComponent(0).cgColor,
+            white.withAlphaComponent(0.85).cgColor,
+            white.cgColor,
         ]
-        topLight.locations = [0, 0.2, 0.55, 1]
-        layer.addSublayer(topLight)
+        fade.locations = [0, 0.12, 0.3, 0.48, 0.6]
+        layer.addSublayer(fade)
+
+        loadVideo()
+
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(updatePlayback),
+                           name: UIApplication.willEnterForegroundNotification, object: nil)
+        center.addObserver(self, selector: #selector(updatePlayback),
+                           name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
+        center.addObserver(self, selector: #selector(pause),
+                           name: UIApplication.didEnterBackgroundNotification, object: nil)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    deinit {
+        player?.pause()
+    }
+
+    private func loadVideo() {
+        let bundle = Bundle.main
+        guard let url = bundle.url(forResource: Self.videoName, withExtension: "mp4", subdirectory: "Video")
+                ?? bundle.url(forResource: Self.videoName, withExtension: "mp4") else { return }
+
+        // Ambient and mixed, so a silent background video never stops the person's music.
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+
+        let queue = AVQueuePlayer()
+        queue.isMuted = true
+        queue.preventsDisplaySleepDuringVideoPlayback = false
+        looper = AVPlayerLooper(player: queue, templateItem: AVPlayerItem(url: url))
+        playerLayer.player = queue
+        player = queue
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
-        let w = bounds.width, h = bounds.height
-        // Radial glow centred a third of the way down, wider than the screen.
-        let size = max(w, h) * 1.1
-        glow.frame = CGRect(x: w / 2 - size / 2, y: h * 0.32 - size / 2, width: size, height: size)
-        glow.startPoint = CGPoint(x: 0.5, y: 0.5)
-        glow.endPoint = CGPoint(x: 1, y: 1)
-        topLight.frame = CGRect(x: 0, y: 0, width: w, height: h * 0.42)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        playerLayer.frame = bounds
+        fade.frame = bounds
+        CATransaction.commit()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        updatePlayback()
+    }
+
+    @objc private func updatePlayback() {
+        guard let player = player else { return }
+        if window != nil, !UIAccessibility.isReduceMotionEnabled {
+            player.play()
+        } else {
+            player.pause()
+        }
+    }
+
+    @objc private func pause() {
+        player?.pause()
     }
 }
 
@@ -255,7 +314,7 @@ final class PageIndicatorView: UIView {
         let apply = {
             for (i, bar) in self.bars.enumerated() {
                 self.widths[i].constant = i == current ? 40 : 6
-                bar.backgroundColor = i == current ? .white : UIColor.white.withAlphaComponent(0.3)
+                bar.backgroundColor = i == current ? Palette.ink : Palette.ink.withAlphaComponent(0.18)
             }
             self.layoutIfNeeded()
         }

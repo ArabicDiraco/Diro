@@ -29,9 +29,17 @@ Diro.xcodeproj               The Xcode project
 
 ![Onboarding](docs/onboarding.png)
 
-`Onboarding/OnboardingViewController.swift`: dark background with a soft light at the top and a
-deep-blue glow, the Arabic Diraco logo, three short pages, a page indicator and a round arrow
-button (swipe works too). The last page calls `onFinish`. Change the text in `pages`.
+`Onboarding/OnboardingViewController.swift`: white page with near-black type, a muted background
+video that loops behind the top half and fades into white, the Arabic Diraco logo, three short
+pages, a page indicator and a round arrow button (swipe works too). The last page calls
+`onFinish`. Change the text in `pages`.
+
+The video is not in the repository. Put your own at
+`Diro/Resources/Video/onboarding-background.mp4` (the folder is already in the Xcode project, so
+nothing else changes). It plays with no sound, does not stop music that is playing, pauses in the
+background and stays on its first frame when Reduce Motion is on. Without the file the page is
+plain white. Use a video you own or have a licence for; a video taken from YouTube is not
+allowed by YouTube's terms. In the mock-up below the striped area shows where the video plays.
 
 ## Logo
 
@@ -40,17 +48,16 @@ All logos come from the newest brand kit (`ArabicDiraco.kitpack`, branch
 leaves. The kit makes it the only logo for websites and apps; the round globe with the falcon is
 now only for the intro video. In `Resources/Assets.xcassets`:
 
-- `DiracoLogo`: `logo/svg/arabic-diraco-logo.svg`, on the sign-in screen;
+- `DiracoLogo`: `logo/svg/arabic-diraco-logo.svg`, on the onboarding and sign-in screens;
 - `DiracoLogoNegative`: `logo/svg/arabic-diraco-logo-negative.svg` without its navy rectangle,
-  on the onboarding screen;
+  for dark backgrounds (not used on a screen now);
 - `DiracoMark`: `icon/svg/arabic-diraco-mark.svg`, on the cards.
 
 Each `SOURCE.md` there says where the file came from. When the kit changes, export the SVGs again
 at the same widths.
 
 From the brand kit:
-- the logo is `logo/svg/arabic-diraco-logo-negative.svg` with its navy rectangle removed, exported
-  as PNG at 1x, 2x and 3x (`Resources/Assets.xcassets/DiracoLogoNegative`);
+- the logos are exported as PNG at 1x, 2x and 3x (see above);
 - the fonts are Plus Jakarta Sans ExtraBold and SemiBold, converted from `.woff2` to `.ttf` and
   registered at launch (`BrandFonts.swift`), so no Info.plist entry is needed.
 

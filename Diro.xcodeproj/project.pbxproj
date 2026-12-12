@@ -18,6 +18,7 @@
 		D10000000000000000000B20 /* OnboardingViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F20 /* OnboardingViewController.swift */; };
 		D10000000000000000000B21 /* BrandFonts.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F21 /* BrandFonts.swift */; };
 		D10000000000000000000B22 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F22 /* Assets.xcassets */; };
+		D10000000000000000000B51 /* Video in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F51 /* Video */; };
 		D10000000000000000000B23 /* PlusJakartaSans-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F23 /* PlusJakartaSans-ExtraBold.ttf */; };
 		D10000000000000000000B24 /* PlusJakartaSans-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F24 /* PlusJakartaSans-SemiBold.ttf */; };
 		D10000000000000000000B30 /* LoginViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F30 /* LoginViewController.swift */; };
@@ -54,6 +55,7 @@
 		D10000000000000000000F20 /* OnboardingViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F21 /* BrandFonts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandFonts.swift; sourceTree = "<group>"; };
 		D10000000000000000000F22 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		D10000000000000000000F51 /* Video */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Video; sourceTree = "<group>"; };
 		D10000000000000000000F23 /* PlusJakartaSans-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = PlusJakartaSans-ExtraBold.ttf; sourceTree = "<group>"; };
 		D10000000000000000000F24 /* PlusJakartaSans-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = PlusJakartaSans-SemiBold.ttf; sourceTree = "<group>"; };
 		D10000000000000000000F25 /* PlusJakartaSans-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "PlusJakartaSans-LICENSE.txt"; sourceTree = "<group>"; };
@@ -173,6 +175,7 @@
 			children = (
 				D10000000000000000000F22 /* Assets.xcassets */,
 				D10000000000000000000A09 /* Fonts */,
+				D10000000000000000000F51 /* Video */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -286,6 +289,7 @@
 				D10000000000000000000B24 /* PlusJakartaSans-SemiBold.ttf in Resources */,
 				D10000000000000000000B32 /* PlusJakartaSans-Regular.ttf in Resources */,
 				D10000000000000000000B33 /* PlusJakartaSans-Bold.ttf in Resources */,
+				D10000000000000000000B51 /* Video in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
