@@ -2,7 +2,7 @@ import UIKit
 
 /// Home. A blue gradient top with the person (initials, greeting and name),
 /// the available balance and Add money, Withdraw and "more"; then a white panel with rounded top
-/// corners holding quick actions and savings. Cards and transactions have their own tabs (Cards,
+/// corners holding quick actions, savings and short reads. Cards and transactions have their own tabs (Cards,
 /// Activity); Lock card here acts on the main (first) card.
 final class HomeViewController: UIViewController {
     private let store = WalletStore.shared
@@ -46,7 +46,7 @@ final class HomeViewController: UIViewController {
         let headerContent = headerContent()
         let sheetContent = Bank.vstack([], spacing: 0)
         for (v, space) in [(quickActions(), 28),
-                           (savingsHeader(), 12), (savingsList, 0)] as [(UIView, CGFloat)] {
+                           (savingsHeader(), 12), (savingsList, 28), (articlesSection(), 0)] as [(UIView, CGFloat)] {
             sheetContent.addArrangedSubview(v)
             sheetContent.setCustomSpacing(space, after: v)
         }
@@ -210,6 +210,38 @@ final class HomeViewController: UIViewController {
         add.widthAnchor.constraint(equalToConstant: 40).isActive = true
         add.heightAnchor.constraint(equalToConstant: 40).isActive = true
         return Bank.hstack([label, UIView(), add], spacing: 8)
+    }
+
+    /// Short reads in a carousel that runs to the screen edges.
+    private func articlesSection() -> UIView {
+        let row = Bank.hstack(Article.all.map { article -> UIView in
+            let card = ArticleCardView(article)
+            card.addAction(UIAction { [weak self] _ in
+                self?.present(ArticleViewController.inSheet(article), animated: true)
+            }, for: .touchUpInside)
+            return card
+        }, spacing: 12, alignment: .top)
+        let scroll = UIScrollView()
+        scroll.showsHorizontalScrollIndicator = false
+        scroll.clipsToBounds = false
+        scroll.decelerationRate = .fast
+        row.translatesAutoresizingMaskIntoConstraints = false
+        scroll.addSubview(row)
+        let bleed = UIView()
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        bleed.addSubview(scroll)
+        NSLayoutConstraint.activate([
+            scroll.topAnchor.constraint(equalTo: bleed.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: bleed.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: bleed.leadingAnchor, constant: -20),
+            scroll.trailingAnchor.constraint(equalTo: bleed.trailingAnchor, constant: 20),
+            row.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
+            row.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
+            row.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 20),
+            row.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -20),
+            row.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor),
+        ])
+        return bleed
     }
 
     private func sectionTitle(_ title: String, link: (String, Selector)?) -> UIView {

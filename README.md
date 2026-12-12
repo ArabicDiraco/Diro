@@ -39,7 +39,7 @@ background video.
 
 ![Diro icons](docs/icons.png)
 
-The app draws its own icons: 25 SVGs in `Resources/Assets.xcassets/Icons` on a 24-point grid with
+The app draws its own icons: 27 SVGs in `Resources/Assets.xcassets/Icons` on a 24-point grid with
 a 1.75 stroke and round ends, in one colour so they take the tint (bottom tabs, quick actions, the
 ••• menu, buttons, cards, activity rows, close buttons). `Bank/DiroIcons.swift` maps SF Symbol
 names to them, and `Bank.symbol(_:_:_:)` uses them first, so the screens keep their SF Symbol
@@ -121,7 +121,11 @@ After sign-in the app opens four tabs (`Bank/BankTabs.swift`):
   (*Pay a link*, *Card details* opens the Cards tab, *Lock card* locks the main card, *New card*,
   *Activity* opens the Activity tab), and *Savings accounts* (a list with a round + button: each account
   with its icon, name, who it belongs to and the amount, then the total; your own savings and
-  family savings, sample accounts for now).
+  family savings, sample accounts for now), then a carousel of short reads (`Bank/Articles.swift`):
+  cover, title, reading time and an arrow; tapping one opens the article in a sheet. The articles
+  explain Diro (paying a link, family savings, card safety) and are not financial advice. Covers
+  are drawn in code in the logo colours; to use a photo, add an image named `article-<id>` (for
+  example `article-pay-a-link`) to the asset catalog, using only photos you have the rights to.
   Cards and transactions are not on Home: they have their own tabs, Cards and Activity.
 - **Add money** (`AddMoneyViewController`, a sheet): amount with 100 / 200 / 500 / own amount,
   payment methods with *Pay by bank* recommended and pre-selected (the chosen method explains
