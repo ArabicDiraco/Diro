@@ -29,6 +29,9 @@
 		D10000000000000000000B52 /* DiroIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F52 /* DiroIcons.swift */; };
 		D10000000000000000000B53 /* DiracoProducts.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F53 /* DiracoProducts.swift */; };
 		D10000000000000000000B54 /* LookAheadViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F54 /* LookAheadViewController.swift */; };
+		D10000000000000000000B55 /* PaymentsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F55 /* PaymentsViewController.swift */; };
+		D10000000000000000000B56 /* SendMoneyViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F56 /* SendMoneyViewController.swift */; };
+		D10000000000000000000B57 /* ContactsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F57 /* ContactsViewController.swift */; };
 		D10000000000000000000B41 /* WalletStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F41 /* WalletStore.swift */; };
 		D10000000000000000000B42 /* PaymentCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F42 /* PaymentCardView.swift */; };
 		D10000000000000000000B43 /* TransactionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F43 /* TransactionRow.swift */; };
@@ -70,6 +73,9 @@
 		D10000000000000000000F52 /* DiroIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiroIcons.swift; sourceTree = "<group>"; };
 		D10000000000000000000F53 /* DiracoProducts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiracoProducts.swift; sourceTree = "<group>"; };
 		D10000000000000000000F54 /* LookAheadViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F55 /* PaymentsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentsViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F56 /* SendMoneyViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendMoneyViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F57 /* ContactsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F41 /* WalletStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletStore.swift; sourceTree = "<group>"; };
 		D10000000000000000000F42 /* PaymentCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentCardView.swift; sourceTree = "<group>"; };
 		D10000000000000000000F43 /* TransactionRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionRow.swift; sourceTree = "<group>"; };
@@ -214,6 +220,9 @@
 				D10000000000000000000F52 /* DiroIcons.swift */,
 				D10000000000000000000F53 /* DiracoProducts.swift */,
 				D10000000000000000000F54 /* LookAheadViewController.swift */,
+				D10000000000000000000F55 /* PaymentsViewController.swift */,
+				D10000000000000000000F56 /* SendMoneyViewController.swift */,
+				D10000000000000000000F57 /* ContactsViewController.swift */,
 				D10000000000000000000F41 /* WalletStore.swift */,
 				D10000000000000000000F42 /* PaymentCardView.swift */,
 				D10000000000000000000F43 /* TransactionRow.swift */,
@@ -347,6 +356,9 @@
 				D10000000000000000000B52 /* DiroIcons.swift in Sources */,
 				D10000000000000000000B53 /* DiracoProducts.swift in Sources */,
 				D10000000000000000000B54 /* LookAheadViewController.swift in Sources */,
+				D10000000000000000000B55 /* PaymentsViewController.swift in Sources */,
+				D10000000000000000000B56 /* SendMoneyViewController.swift in Sources */,
+				D10000000000000000000B57 /* ContactsViewController.swift in Sources */,
 				D10000000000000000000B41 /* WalletStore.swift in Sources */,
 				D10000000000000000000B42 /* PaymentCardView.swift in Sources */,
 				D10000000000000000000B43 /* TransactionRow.swift in Sources */,

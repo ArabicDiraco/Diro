@@ -2,7 +2,7 @@ import DiracoAuth
 import SafariServices
 import UIKit
 
-/// The signed-in app: Home, Activity, Cards and Profile.
+/// The signed-in app: Home, Payments, Activity, Cards and Profile.
 final class BankTabBarController: UITabBarController {
     init(user: DiracoUser?, onSignOut: @escaping () -> Void) {
         super.init(nibName: nil, bundle: nil)
@@ -22,6 +22,7 @@ final class BankTabBarController: UITabBarController {
 
         viewControllers = [
             nav(HomeViewController(userName: user?.name ?? user?.username)),
+            nav(PaymentsViewController()),
             nav(ActivityViewController()),
             nav(CardsViewController()),
             nav(ProfileViewController(user: user, onSignOut: onSignOut)),

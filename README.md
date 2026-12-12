@@ -30,7 +30,8 @@ Diro.xcodeproj               The Xcode project
 ![All screens](docs/all-screens.png)
 
 Every screen of the app, in order: onboarding (3 pages), sign in (2 steps), Home, Pay a link,
-Add money, Confirm, Activity, Cards, Choose your card and Profile. Each one is also in
+Add money, Confirm, Activity, Cards, Choose your card, Profile, Look ahead, Payments, Contacts,
+Send money and Confirm payment. Each one is also in
 `docs/screens/` as its own picture. These are HTML mock-ups with the same sizes, fonts and
 colours, not simulator screenshots; the striped blue on the onboarding pages stands in for the
 background video.
@@ -39,7 +40,7 @@ background video.
 
 ![Diro icons](docs/icons.png)
 
-The app draws its own icons: 31 SVGs in `Resources/Assets.xcassets/Icons` on a 24-point grid with
+The app draws its own icons: 34 SVGs in `Resources/Assets.xcassets/Icons` on a 24-point grid with
 a 1.75 stroke and round ends, in one colour so they take the tint (bottom tabs, quick actions, the
 ••• menu, buttons, cards, activity rows, close buttons). `Bank/DiroIcons.swift` maps SF Symbol
 names to them, and `Bank.symbol(_:_:_:)` uses them first, so the screens keep their SF Symbol
@@ -113,7 +114,8 @@ screenshot.
 
 ![Add money, Confirm, Choose your card](docs/bank.png)
 
-After sign-in the app opens four tabs (`Bank/BankTabs.swift`):
+After sign-in the app opens five tabs, Home, Payments, Activity, Cards and Profile
+(`Bank/BankTabs.swift`):
 
 - **Home** (`HomeViewController`, see `docs/home.png`): a blue gradient top with the person's
   initials, "Good morning" and name; the available balance; *Add money*,
@@ -134,6 +136,17 @@ After sign-in the app opens four tabs (`Bank/BankTabs.swift`):
   (no artwork files). The info button explains the filters. The sample wallet has no planned
   payments, so it says how far ahead you can look and that nothing is planned until then.
   Cards and transactions are not on Home: they have their own tabs, Cards and Activity.
+- **Payments** (`PaymentsViewController`, second tab, `docs/screens/15-payments.png`): *Send money*
+  and *Pay a link* tiles, your contacts in a row (tap one to pay them, *Add* for a new contact,
+  *See all* for the list) and your last payments to contacts.
+- **Contacts** (`ContactsViewController`, `docs/screens/16-contacts.png`): search by name or IBAN,
+  each contact with initials, name and masked IBAN; tap to send money, + to add one (name and IBAN,
+  roughly checked; only the last four digits are kept on screen).
+- **Send money** (`SendMoneyViewController`, a sheet, also in the Home ••• menu): who (with
+  *Change*, which opens Contacts), amount with 25 / 50 / 100 / own amount and your balance, an
+  optional note, then *Confirm* (to, account, from, note, fee) and *Money sent*. Sandbox only:
+  it lowers the sample balance and adds a line to Activity; no money moves. Real transfers belong
+  to Diraco Pay and its backend.
 - **Add money** (`AddMoneyViewController`, a sheet): amount with 100 / 200 / 500 / own amount,
   payment methods with *Pay by bank* recommended and pre-selected (the chosen method explains
   itself), then *Confirm* with the linked account and *Link a new account*, then *Money added*.

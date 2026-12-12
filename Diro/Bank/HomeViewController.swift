@@ -155,6 +155,7 @@ final class HomeViewController: UIViewController {
         more.accessibilityLabel = "More"
         more.showsMenuAsPrimaryAction = true
         more.menu = UIMenu(children: [
+            UIAction(title: "Send money", image: Bank.symbol("paperplane", 15)) { [weak self] _ in self?.sendMoney() },
             UIAction(title: "Pay a link", image: Bank.symbol("qrcode.viewfinder", 15)) { [weak self] _ in self?.payLinkTapped() },
             UIAction(title: "Card details", image: Bank.symbol("creditcard", 15)) { [weak self] _ in self?.cardDetails() },
             UIAction(title: "Get a new card", image: Bank.symbol("plus.rectangle.on.rectangle", 15)) { [weak self] _ in self?.newCard() },
@@ -388,6 +389,10 @@ final class HomeViewController: UIViewController {
         }
     }
 
+    private func sendMoney() {
+        present(SendMoneyViewController.inSheet(), animated: true)
+    }
+
     @objc private func payLinkTapped() {
         present(PayLinkViewController.inSheet(), animated: true)
     }
@@ -398,7 +403,7 @@ final class HomeViewController: UIViewController {
 
     /// The cards have their own tab.
     @objc private func cardDetails() {
-        tabBarController?.selectedIndex = 2
+        tabBarController?.selectedIndex = 3
     }
 
     @objc private func toggleLock() {
@@ -419,7 +424,7 @@ final class HomeViewController: UIViewController {
     }
 
     @objc private func seeAll() {
-        tabBarController?.selectedIndex = 1
+        tabBarController?.selectedIndex = 2
     }
 
     private func notice(_ title: String, _ message: String) {

@@ -29,6 +29,9 @@ enum DiroIcons {
         "wave.3.right": "icon-contactless",
         "testtube.2": "icon-sandbox",
         "checkmark.circle.fill": "icon-check-circle",
+        "paperplane": "icon-send", "paperplane.fill": "icon-send",
+        "person.2": "icon-contacts", "person.2.fill": "icon-contacts",
+        "magnifyingglass": "icon-search",
     ]
 
     private static let cache = NSCache<NSString, UIImage>()
