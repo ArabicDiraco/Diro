@@ -1,8 +1,8 @@
 import AVFoundation
 import UIKit
 
-/// First screen of the app: a white landing page with a looping, muted background video at the
-/// top (see `Resources/Video/README.md`), the Arabic Diraco logo, three short pages and a round
+/// First screen of the app: a white landing page with a looping, muted full-screen background
+/// video (see `Resources/Video/README.md`), the Arabic Diraco logo, three short pages and a round
 /// button that goes to the next page.
 final class OnboardingViewController: UIViewController {
 
@@ -178,8 +178,8 @@ enum Palette {
 
 // MARK: - Background
 
-/// A muted video that loops behind the top of the screen and fades into white, so the text
-/// below stays readable. It plays `Video/onboarding-background.mp4` from the app bundle; with
+/// A muted video that loops behind the whole screen, under a soft white veil at the bottom so
+/// the text stays readable. It plays `Video/onboarding-background.mp4` from the app bundle; with
 /// no such file the view is plain white. When Reduce Motion is on, the first frame stays still.
 final class VideoBackgroundView: UIView {
     static let videoName = "onboarding-background"
@@ -198,17 +198,19 @@ final class VideoBackgroundView: UIView {
         playerLayer.videoGravity = .resizeAspectFill
         layer.addSublayer(playerLayer)
 
-        // Light at the very top for the status bar, clear over the video, then solid white
-        // from just above the logo down.
+        // The video fills the whole screen. A light veil at the very top for the status bar, the
+        // video clear in the middle, then a soft white that rises behind the logo and text but
+        // never goes fully solid, so the video still shows through at the bottom.
         let white = Palette.page
         fade.colors = [
-            white.withAlphaComponent(0.55).cgColor,
+            white.withAlphaComponent(0.35).cgColor,
             white.withAlphaComponent(0).cgColor,
             white.withAlphaComponent(0).cgColor,
+            white.withAlphaComponent(0.7).cgColor,
             white.withAlphaComponent(0.85).cgColor,
-            white.cgColor,
+            white.withAlphaComponent(0.9).cgColor,
         ]
-        fade.locations = [0, 0.12, 0.3, 0.48, 0.6]
+        fade.locations = [0, 0.1, 0.38, 0.55, 0.7, 1]
         layer.addSublayer(fade)
 
         loadVideo()

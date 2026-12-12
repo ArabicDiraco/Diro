@@ -5,7 +5,7 @@ Put the video for the first screen here, named exactly:
     onboarding-background.mp4
 
 Xcode copies this whole folder into the app, so no project change is needed.
-The onboarding screen plays it muted and on a loop behind a white fade, and
+The onboarding screen plays it muted, on a loop and full screen, under a soft white veil at the bottom, and
 stops it when Reduce Motion is on. With no file here the screen is plain white.
 
 Use a video you own or have a licence for (for example one from the Arabic

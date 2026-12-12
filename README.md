@@ -30,7 +30,7 @@ Diro.xcodeproj               The Xcode project
 ![Onboarding](docs/onboarding.png)
 
 `Onboarding/OnboardingViewController.swift`: white page with near-black type, a muted background
-video that loops behind the top half and fades into white, the Arabic Diraco logo, three short
+video that fills the whole screen under a soft white veil at the bottom, the Arabic Diraco logo, three short
 pages, a page indicator and a round arrow button (swipe works too). The last page calls
 `onFinish`. Change the text in `pages`.
 
@@ -39,7 +39,7 @@ The video is not in the repository. Put your own at
 nothing else changes). It plays with no sound, does not stop music that is playing, pauses in the
 background and stays on its first frame when Reduce Motion is on. Without the file the page is
 plain white. Use a video you own or have a licence for; a video taken from YouTube is not
-allowed by YouTube's terms. In the mock-up below the striped area shows where the video plays.
+allowed by YouTube's terms. In the mock-up below the coloured stripes stand in for the video.
 
 ## Logo
 
