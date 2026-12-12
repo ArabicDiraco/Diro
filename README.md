@@ -33,7 +33,22 @@ Diro.xcodeproj               The Xcode project
 deep-blue glow, the Arabic Diraco logo, three short pages, a page indicator and a round arrow
 button (swipe works too). The last page calls `onFinish`. Change the text in `pages`.
 
-From the brand kit (`ArabicDiraco.kitpack`):
+## Logo
+
+All logos come from the newest brand kit (`ArabicDiraco.kitpack`, branch
+`claude/elegant-maxwell-d9740e`): the man with ghutra and agal whose headcloth turns into palm
+leaves. The kit makes it the only logo for websites and apps; the round globe with the falcon is
+now only for the intro video. In `Resources/Assets.xcassets`:
+
+- `DiracoLogo`: `logo/svg/arabic-diraco-logo.svg`, on the sign-in screen;
+- `DiracoLogoNegative`: `logo/svg/arabic-diraco-logo-negative.svg` without its navy rectangle,
+  on the onboarding screen;
+- `DiracoMark`: `icon/svg/arabic-diraco-mark.svg`, on the cards.
+
+Each `SOURCE.md` there says where the file came from. When the kit changes, export the SVGs again
+at the same widths.
+
+From the brand kit:
 - the logo is `logo/svg/arabic-diraco-logo-negative.svg` with its navy rectangle removed, exported
   as PNG at 1x, 2x and 3x (`Resources/Assets.xcassets/DiracoLogoNegative`);
 - the fonts are Plus Jakarta Sans ExtraBold and SemiBold, converted from `.woff2` to `.ttf` and
@@ -80,7 +95,8 @@ After sign-in the app opens four tabs (`Bank/BankTabs.swift`):
 - **Profile**: name and email, account settings at auth.diraco.com, sign out.
 
 Style: white pages, light grey panels, navy pill buttons and blue actions, Plus Jakarta Sans, and
-the globe mark from the brand kit on the cards (`Bank/BankTheme.swift`).
+the logo mark from the brand kit on the cards: navy digital cards, light physical cards
+(`Bank/BankTheme.swift`, `Bank/PaymentCardView.swift`).
 
 **Sandbox.** Diro holds no money: balances, cards, top-ups and withdrawals belong to Diraco Pay
 and its backend, which has no wallet endpoints yet. `Bank/WalletStore.swift` keeps sample data in

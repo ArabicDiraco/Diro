@@ -83,7 +83,7 @@ final class LoginViewController: UIViewController, UITextFieldDelegate {
             logo.bottomAnchor.constraint(equalTo: header.bottomAnchor, constant: -20),
             logo.centerXAnchor.constraint(equalTo: header.centerXAnchor),
             logo.widthAnchor.constraint(equalToConstant: 181),
-            logo.heightAnchor.constraint(equalToConstant: 48),
+            logo.heightAnchor.constraint(equalTo: logo.widthAnchor, multiplier: 320.0 / 1218.0),
 
             rule.leadingAnchor.constraint(equalTo: header.leadingAnchor),
             rule.trailingAnchor.constraint(equalTo: header.trailingAnchor),

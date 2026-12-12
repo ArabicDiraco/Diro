@@ -95,7 +95,7 @@ final class OnboardingViewController: UIViewController {
             logo.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 24),
             logo.bottomAnchor.constraint(equalTo: text.topAnchor, constant: -56),
             logo.widthAnchor.constraint(equalToConstant: 180),
-            logo.heightAnchor.constraint(equalTo: logo.widthAnchor, multiplier: 320.0 / 1206.0),
+            logo.heightAnchor.constraint(equalTo: logo.widthAnchor, multiplier: 320.0 / 1218.0),
         ])
 
         for direction in [UISwipeGestureRecognizer.Direction.left, .right] {

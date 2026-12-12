@@ -99,18 +99,21 @@ private final class OptionCard: UIControl {
 
         // Small card picture.
         let mini = UIView()
-        mini.backgroundColor = physical ? Bank.panel : Bank.blue
+        mini.backgroundColor = physical ? .white : Bank.ink
+        mini.layer.borderWidth = physical ? 1 : 0
+        mini.layer.borderColor = Bank.line.cgColor
         mini.layer.cornerRadius = 6
         let stripe = UIView()
-        stripe.backgroundColor = physical ? Bank.line : UIColor.white.withAlphaComponent(0.35)
+        stripe.backgroundColor = physical ? Bank.line : UIColor.white.withAlphaComponent(0.3)
         stripe.layer.cornerRadius = 2
-        let dot = UIImageView(image: UIImage(named: "DiracoGlobe"))
+        let dot = UIImageView(image: UIImage(named: "DiracoMark"))
+        dot.contentMode = .scaleAspectFit
         for v in [stripe, dot] { v.translatesAutoresizingMaskIntoConstraints = false; mini.addSubview(v) }
         NSLayoutConstraint.activate([
             mini.widthAnchor.constraint(equalToConstant: 56),
             mini.heightAnchor.constraint(equalToConstant: 38),
-            dot.widthAnchor.constraint(equalToConstant: 14),
-            dot.heightAnchor.constraint(equalToConstant: 14),
+            dot.widthAnchor.constraint(equalToConstant: 18),
+            dot.heightAnchor.constraint(equalToConstant: 16),
             dot.leadingAnchor.constraint(equalTo: mini.leadingAnchor, constant: 6),
             dot.topAnchor.constraint(equalTo: mini.topAnchor, constant: 6),
             stripe.leadingAnchor.constraint(equalTo: mini.leadingAnchor, constant: 6),
