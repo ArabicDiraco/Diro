@@ -1,12 +1,11 @@
 import UIKit
 
-/// Home. A blue gradient top with the person (initials, greeting, name, settings and sign out),
+/// Home. A blue gradient top with the person (initials, greeting and name),
 /// the available balance and Add money, Withdraw and "more"; then a white panel with rounded top
 /// corners holding quick actions, the cards and the latest transactions.
 final class HomeViewController: UIViewController, UICollectionViewDataSource {
     private let store = WalletStore.shared
     private let userName: String?
-    private let onSignOut: () -> Void
 
     private let scroll = UIScrollView()
     private let header = HeaderGradientView()
@@ -19,9 +18,8 @@ final class HomeViewController: UIViewController, UICollectionViewDataSource {
     private let transactionsList = Bank.vstack([])
     private var currentCard = 0
 
-    init(userName: String?, onSignOut: @escaping () -> Void) {
+    init(userName: String?) {
         self.userName = userName
-        self.onSignOut = onSignOut
         super.init(nibName: nil, bundle: nil)
         tabBarItem = UITabBarItem(title: "Home", image: Bank.symbol("house", 17, .regular), selectedImage: Bank.symbol("house.fill", 17, .regular))
     }
@@ -133,14 +131,7 @@ final class HomeViewController: UIViewController, UICollectionViewDataSource {
         who.accessibilityLabel = "\(greeting.text ?? ""), \(name.text ?? "")"
         who.accessibilityTraits = .header
 
-        let settings = iconButton("gearshape", label: "Settings") { [weak self] in
-            self?.tabBarController?.selectedIndex = 3
-        }
-        let signOut = iconButton("rectangle.portrait.and.arrow.right", label: "Sign out") { [weak self] in
-            self?.confirmSignOut()
-        }
-        let top = Bank.hstack([avatar, who, UIView(), settings, signOut], spacing: 12)
-        top.setCustomSpacing(4, after: settings)
+        let top = Bank.hstack([avatar, who, UIView()], spacing: 12)
 
         // Balance
         let caption = Bank.label("Available balance", .semibold, 14, color: UIColor.white.withAlphaComponent(0.85))
@@ -186,16 +177,6 @@ final class HomeViewController: UIViewController, UICollectionViewDataSource {
         case 12..<18: return "Good afternoon"
         default: return "Good evening"
         }
-    }
-
-    private func iconButton(_ symbol: String, label: String, action: @escaping () -> Void) -> UIButton {
-        let b = UIButton(type: .system, primaryAction: UIAction { _ in action() })
-        b.setImage(Bank.symbol(symbol, 19, .regular), for: .normal)
-        b.tintColor = .white
-        b.accessibilityLabel = label
-        b.widthAnchor.constraint(equalToConstant: 40).isActive = true
-        b.heightAnchor.constraint(equalToConstant: 44).isActive = true
-        return b
     }
 
     // MARK: White panel
@@ -374,16 +355,6 @@ final class HomeViewController: UIViewController, UICollectionViewDataSource {
 
     @objc private func seeAll() {
         tabBarController?.selectedIndex = 1
-    }
-
-    private func confirmSignOut() {
-        let a = UIAlertController(title: "Sign out?", message: nil, preferredStyle: .alert)
-        a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        a.addAction(UIAlertAction(title: "Sign out", style: .destructive) { [weak self] _ in
-            DiracoServices.auth?.signOut()
-            self?.onSignOut()
-        })
-        present(a, animated: true)
     }
 
     private func notice(_ title: String, _ message: String) {

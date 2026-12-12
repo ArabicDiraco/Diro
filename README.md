@@ -93,7 +93,7 @@ screenshot.
 After sign-in the app opens four tabs (`Bank/BankTabs.swift`):
 
 - **Home** (`HomeViewController`, see `docs/home.png`): a blue gradient top with the person's
-  initials, "Good morning" and name, Settings and Sign out; the available balance; *Add money*,
+  initials, "Good morning" and name; the available balance; *Add money*,
   *Withdraw* and a *•••* menu. Below it a white panel with rounded top corners: quick actions
   (*Pay a link*, *Card details*, *Lock card*, *New card*, *Activity*), the swipeable cards and the
   latest transactions (money out in red, money in in green).
