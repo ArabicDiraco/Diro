@@ -159,8 +159,11 @@ final class PaymentsViewController: UIViewController {
         return SoftGroup([
             AccountRow(icon: "arrow.down.left", title: "Request money", detail: waiting == 0 ? "Send someone a link to pay you" : "\(waiting) waiting",
                        onTap: push { PaymentRequestsViewController() }),
-            AccountRow(icon: "icon-bank", title: "Send abroad", detail: "Bank transfers to \(money.beneficiaries.count) beneficiaries",
+            AccountRow(icon: "icon-bank", title: "Bank transfer", detail: "UAE instant, UAEFTS or SWIFT · \(money.beneficiaries.count) beneficiaries",
                        onTap: push { BeneficiariesViewController() }),
+            AccountRow(icon: "icon-list", title: "Your transfers",
+                       detail: PaymentEngine.shared.active.isEmpty ? "Status and proof of payment" : "\(PaymentEngine.shared.active.count) on the way",
+                       onTap: push { TransfersListViewController() }),
             AccountRow(icon: "chevron.up.chevron.down", title: "Exchange", detail: "AED, EUR, USD and GBP",
                        onTap: push { ExchangeViewController() }),
             AccountRow(icon: "icon-calendar", title: "Scheduled and repeating", detail: repeating == 0 ? "Pay on a date, or every month" : "\(repeating) set up",

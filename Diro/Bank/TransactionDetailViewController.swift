@@ -78,6 +78,22 @@ final class TransactionDetailViewController: AccountScreen {
         add(SoftGroup(rows), 16)
         add(pdf, 28)
 
+        // Money someone paid you can be paid back, in full or in part.
+        if t.kind == .received, t.amount > 0 {
+            let left = PaymentEngine.shared.refundable(t)
+            add(caption("REFUND"), 8)
+            if left > 0 {
+                add(SoftGroup([
+                    AccountRow(icon: "arrow.uturn.backward", title: "Refund \(t.counterparty)",
+                               detail: left < t.amount ? "\(store.currency) \(store.amount(left)) left to refund" : "Pay all or part of it back") { [weak self] in
+                        self?.askRefund(t, max: left)
+                    },
+                ]), 28)
+            } else {
+                add(PanelView(Bank.label("Refunded in full.", .bold, 15, color: Bank.green), padding: 16, color: Bank.greenSoft, radius: 16), 28)
+            }
+        }
+
         if let d = store.disputes[t.id] {
             add(caption("YOUR REPORT · \(d.caseNumber)"), 8)
             add(disputeTimeline(d), 12)
@@ -91,6 +107,34 @@ final class TransactionDetailViewController: AccountScreen {
                 },
             ]), 0)
         }
+    }
+
+    /// Asks how much, confirms with Face ID (and the two-factor code when on), then refunds once, whatever the taps.
+    private func askRefund(_ t: WalletStore.Transaction, max: Decimal) {
+        let key = UUID()
+        let a = UIAlertController(title: "Refund \(t.counterparty)", message: "Up to \(store.currency) \(store.amount(max)).", preferredStyle: .alert)
+        a.addTextField { [weak self] f in
+            f.keyboardType = .decimalPad
+            f.text = self?.store.plainAmount(max)
+        }
+        a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        a.addAction(UIAlertAction(title: "Refund", style: .default) { [weak self, weak a] _ in
+            guard let self = self else { return }
+            guard let value = MoneyUI.amount(a?.textFields?.first?.text), value <= max else {
+                self.notice("Refund", "Enter an amount up to \(self.store.currency) \(self.store.amount(max)).")
+                return
+            }
+            MoneyUI.confirm("Refund \(self.store.currency) \(self.store.amount(value))", on: self) { [weak self] in
+                Task {
+                    do {
+                        try await PaymentEngine.shared.refund(t, amount: value, key: key)
+                    } catch {
+                        await MainActor.run { if let self = self { MoneyUI.errorAlert(error, on: self) } }
+                    }
+                }
+            }
+        })
+        present(a, animated: true)
     }
 
     /// Sent → Under review → Decided, with the current stage in blue.

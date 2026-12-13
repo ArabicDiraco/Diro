@@ -33,7 +33,12 @@ final class CurrencyAccountsViewController: AccountScreen {
         }, for: .touchUpInside)
         let buttons = Bank.hstack([exchange, abroad], spacing: 10, alignment: .fill)
         buttons.distribution = .fillEqually
-        add(buttons, 24)
+        add(buttons, 12)
+        add(SoftGroup([
+            AccountRow(icon: "chevron.up.chevron.down", title: "Exchange rates", detail: "All pairs, with the mid-market rate") { [weak self] in
+                self?.navigationController?.pushViewController(RatesViewController(), animated: true)
+            },
+        ]), 24)
 
         add(caption("ACCOUNTS"), 8)
         add(SoftGroup(money.accounts.map { a -> UIView in
@@ -139,138 +144,6 @@ final class CurrencyAccountViewController: AccountScreen {
         } else {
             add(PanelView(Bank.label("Nothing yet. Exchange money into this account, or share the IBAN to get paid in \(a.currency.rawValue).",
                                      .regular, 14, color: Bank.muted, lines: 0), padding: 16, color: Bank.panel, radius: 16), 0)
-        }
-    }
-}
-
-/// Sell one currency, buy another: the rate is held for 30 seconds, then refreshed.
-final class ExchangeViewController: AccountScreen, UITextFieldDelegate {
-    private var sell: MoneyStore.Currency
-    private var buy: MoneyStore.Currency
-    private let amountField: UITextField
-    private let amountPanel: UIView
-    private var quote: MoneyStore.Quote?
-    private var timer: Timer?
-    /// One key per screen: tapping Exchange twice exchanges once.
-    private let key = UUID()
-    private let result = Bank.label("", .heavy, 28, color: Bank.text, style: .title1)
-    private let rateLine = Bank.label("", .regular, 13, color: Bank.muted, style: .footnote, lines: 0)
-    private let confirm = BankButton("Exchange", size: 16)
-
-    init(sell: MoneyStore.Currency = .aed) {
-        let accounts = MoneyStore.shared.accounts.map(\.currency)
-        self.sell = sell
-        buy = accounts.first { $0 != sell } ?? (sell == .aed ? .eur : .aed)
-        let field = MoneyUI.field("0.00", keyboard: .decimalPad, label: "Amount to sell")
-        amountField = field.0
-        amountPanel = field.1
-        super.init(title: "Exchange")
-        amountField.font = Bank.font(.heavy, 28)
-        amountField.addAction(UIAction { [weak self] _ in self?.requote() }, for: .editingChanged)
-        confirm.addAction(UIAction { [weak self] _ in self?.exchange() }, for: .touchUpInside)
-    }
-
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-    override func viewWillDisappear(_ animated: Bool) {
-        super.viewWillDisappear(animated)
-        timer?.invalidate()
-    }
-
-    override func render() {
-        let money = MoneyStore.shared
-        let mine = money.accounts.map { $0.currency.rawValue }
-        let sellAccount = money.accounts.first { $0.currency == sell }
-        add(caption("YOU SELL"), 8)
-        add(MoneyUI.picker("Sell", current: sell.rawValue, options: mine) { [weak self] pick in
-            guard let self = self, let c = MoneyStore.Currency(rawValue: pick) else { return }
-            if c == self.buy { self.buy = self.sell }
-            self.sell = c
-            self.redraw()
-        }, 8)
-        add(amountPanel, 6)
-        add(MoneyUI.footnote("Available: \(sellAccount.map { MoneyUI.money(money.balance($0), sell) } ?? "–")"), 20)
-
-        add(caption("YOU GET"), 8)
-        add(MoneyUI.picker("Buy", current: buy.rawValue, options: mine.filter { $0 != sell.rawValue }) { [weak self] pick in
-            guard let self = self, let c = MoneyStore.Currency(rawValue: pick) else { return }
-            self.buy = c
-            self.redraw()
-        }, 8)
-        add(PanelView(result, padding: 14, color: Bank.panel, radius: 12), 8)
-        add(rateLine, 24)
-        add(confirm, 12)
-        add(MoneyUI.footnote("No fee; the rate includes a 0.5% margin. \(MoneyUI.sandboxNote)"), 0)
-        if mine.count < 2 {
-            add(MoneyUI.footnote("Open an account in another currency first (Your accounts)."), 0)
-        }
-        showQuote()
-    }
-
-    private func redraw() {
-        content.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        render()
-        requote()
-    }
-
-    private func requote() {
-        timer?.invalidate()
-        guard let amount = MoneyUI.amount(amountField.text), sell != buy else {
-            quote = nil
-            showQuote()
-            return
-        }
-        let (s, b) = (sell, buy)
-        Task { [weak self] in
-            let q = try? await MoneyStore.shared.quote(sell: s, buy: b, amount: amount)
-            await MainActor.run {
-                guard let self = self else { return }
-                self.quote = q
-                self.showQuote()
-                // A new rate when this one runs out.
-                self.timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-                    guard let self = self, let q = self.quote else { return }
-                    if q.isExpired { self.requote() } else { self.showQuote() }
-                }
-            }
-        }
-    }
-
-    private func showQuote() {
-        guard let q = quote else {
-            result.text = "\(buy.rawValue) 0.00"
-            rateLine.text = "Enter an amount to see the rate."
-            confirm.isEnabled = false
-            return
-        }
-        result.text = MoneyUI.money(q.buyAmount, q.buy)
-        let seconds = max(0, Int(q.expires.timeIntervalSinceNow.rounded()))
-        rateLine.text = "1 \(q.sell.rawValue) = \(q.rate) \(q.buy.rawValue) · rate held for \(seconds) s"
-        confirm.isEnabled = true
-    }
-
-    private func exchange() {
-        guard let q = quote else { return }
-        view.endEditing(true)
-        MoneyUI.confirm("Confirm the exchange") { [weak self] in
-            guard let self = self else { return }
-            Task {
-                do {
-                    try await MoneyStore.shared.exchange(q, key: self.key)
-                    await MainActor.run {
-                        let a = UIAlertController(title: "Exchanged",
-                                                  message: "\(MoneyUI.money(q.sellAmount, q.sell)) became \(MoneyUI.money(q.buyAmount, q.buy)).",
-                                                  preferredStyle: .alert)
-                        a.addAction(UIAlertAction(title: "Done", style: .default) { _ in self.navigationController?.popViewController(animated: true) })
-                        self.present(a, animated: true)
-                    }
-                } catch {
-                    await MainActor.run {
-                        MoneyUI.errorAlert(error, on: self)
-                        self.requote()
-                    }
-                }
-            }
         }
     }
 }

@@ -339,8 +339,8 @@ final class HomeViewController: UIViewController {
         let currencies = optionRow("Accounts in other currencies", icon: "icon-cash") { [weak self] in
             self?.navigationController?.pushViewController(CurrencyAccountsViewController(), animated: true)
         }
-        let spending = optionRow("Spending", icon: "icon-activity") { [weak self] in
-            self?.navigationController?.pushViewController(SpendingViewController(), animated: true)
+        let spending = optionRow("Financial overview", icon: "icon-activity") { [weak self] in
+            self?.navigationController?.pushViewController(FinancialOverviewViewController(), animated: true)
         }
         return Bank.vstack([bankAccount, currencies, spending, statements, lookAhead, notifications, security, help, account])
     }

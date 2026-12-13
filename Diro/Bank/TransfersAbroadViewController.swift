@@ -1,3 +1,4 @@
+import DiroBanking
 import UIKit
 
 /// The people and companies you send bank transfers to, in the UAE and abroad. Each new one is screened
@@ -26,6 +27,15 @@ final class BeneficiariesViewController: AccountScreen {
                 Bank.label("You can add beneficiaries now and send once you're verified.", .regular, 13, color: Bank.amberText, style: .footnote, lines: 0),
                 verify,
             ], spacing: 10), padding: 16, color: Bank.amber, radius: 16), 20)
+        }
+        let active = PaymentEngine.shared.active.count
+        add(SoftGroup([AccountRow(icon: "icon-list", title: "Your transfers",
+                                  detail: active > 0 ? "\(active) on the way · status and proof of payment" : "Status and proof of payment") { [weak self] in
+            self?.navigationController?.pushViewController(TransfersListViewController(), animated: true)
+        }]), 24)
+        if money.beneficiaries.isEmpty {
+            add(EmptyStateView(icon: "person.2", title: "No beneficiaries yet",
+                               message: "Add the people and companies you pay by bank transfer, in the UAE or abroad."), 20)
         }
         let groups: [(String, [MoneyStore.Beneficiary])] = [
             ("ABROAD", money.beneficiaries.filter(\.isAbroad)),
@@ -125,7 +135,8 @@ final class AddBeneficiaryViewController: AccountScreen {
         if n.split(separator: " ").count < 2 { error.text = "Enter their first and last name."; return }
         if !Self.isIBAN(i) { error.text = "That IBAN doesn't look right. Check it with them."; return }
         if !i.hasPrefix(country) { error.text = "This IBAN starts with \(i.prefix(2)), not \(country). Check the country."; return }
-        if country != "AE", !(b.count == 8 || b.count == 11) { error.text = "A BIC / SWIFT code has 8 or 11 letters and digits."; return }
+        if country != "AE", !BIC.isValid(b) { error.text = "A BIC / SWIFT code has 8 or 11 characters: 4 for the bank, 2 for the country, then letters or digits."; return }
+        if country != "AE", let bc = BIC.country(b), bc != country { error.text = "This BIC is for a bank in \(MoneyStore.countryName(bc)), not \(MoneyStore.countryName(country))."; return }
         if bankName.isEmpty { error.text = "Enter the name of their bank."; return }
         guard !saving else { return }
         saving = true
@@ -144,33 +155,29 @@ final class AddBeneficiaryViewController: AccountScreen {
         }
     }
 
-    /// The IBAN check digits (ISO 13616, mod 97).
-    static func isIBAN(_ s: String) -> Bool {
-        guard s.count >= 15, s.count <= 34 else { return false }
-        let moved = s.dropFirst(4) + s.prefix(4)
-        var rest = 0
-        for ch in moved {
-            guard let v = ch.isNumber ? ch.wholeNumberValue : (ch.isLetter ? Int(ch.asciiValue ?? 0) - 55 : nil) else { return false }
-            for digit in String(v) { rest = (rest * 10 + (digit.wholeNumberValue ?? 0)) % 97 }
-        }
-        return rest == 1
-    }
+    /// The IBAN check digits (ISO 13616, mod 97) and the length for the country (`DiroBanking.IBAN`, tested).
+    static func isIBAN(_ s: String) -> Bool { IBAN.isValid(s) }
 }
 
-/// Send to a beneficiary: from which account, how much they get, the rate, fee and arrival, and the purpose.
+/// Send to a beneficiary: from which account, how much they get, how it travels (UAE instant, UAEFTS or SWIFT), who
+/// pays the SWIFT charges, the rate, fee and arrival, and the purpose. After sending, the transfer's status page opens.
 final class SendAbroadViewController: AccountScreen {
     private let beneficiaryID: UUID
     private var fromID: UUID?
     private var purpose = MoneyStore.purposes[0]
+    private var rail: Rail?
+    private var charges = Charges.sha
     private let amount = MoneyUI.field("0.00", keyboard: .decimalPad, label: "Amount they receive")
     private let note = MoneyUI.field("Reference for them (optional)", label: "Reference")
+    private let railBox = Bank.vstack([], spacing: 0)
     private let summary = Bank.vstack([], spacing: 0)
-    private let send = BankButton("Send", size: 16)
+    private let send = BankButton("Review and send", size: 16)
+    /// One key per screen: tapping Send twice, or retrying after a lost connection, sends once.
     private let key = UUID()
 
     init(_ beneficiaryID: UUID) {
         self.beneficiaryID = beneficiaryID
-        super.init(title: "Send abroad")
+        super.init(title: "Send money")
         amount.0.font = Bank.font(.heavy, 26)
         amount.0.addAction(UIAction { [weak self] _ in self?.updateSummary() }, for: .editingChanged)
         send.addAction(UIAction { [weak self] _ in self?.confirm() }, for: .touchUpInside)
@@ -184,6 +191,14 @@ final class SendAbroadViewController: AccountScreen {
         guard let b = beneficiary else { return nil }
         return money.accounts.first { $0.id == fromID }
             ?? money.accounts.first { $0.currency == b.currency } ?? money.accounts.first
+    }
+
+    /// The rails that fit, and the chosen one (the first, unless you picked another that still fits).
+    private func rails() -> (options: [Rail], chosen: Rail) {
+        guard let b = beneficiary else { return ([.swift], .swift) }
+        let options = MoneyStore.shared.rails(for: b, receive: MoneyUI.amount(amount.0.text) ?? 0)
+        let chosen = rail.flatMap { options.contains($0) ? $0 : nil } ?? options.first ?? .swift
+        return (options, chosen)
     }
 
     override func render() {
@@ -200,6 +215,8 @@ final class SendAbroadViewController: AccountScreen {
             self.fromID = MoneyStore.shared.accounts[i].id
             self.redraw()
         }, 16)
+        add(caption("HOW IT TRAVELS"), 8)
+        add(railBox, 16)
         add(caption("PURPOSE OF THE PAYMENT"), 8)
         add(MoneyUI.picker("Purpose", current: purpose, options: MoneyStore.purposes) { [weak self] pick in
             self?.purpose = pick
@@ -217,22 +234,59 @@ final class SendAbroadViewController: AccountScreen {
         render()
     }
 
+    /// The rail choice (only when there's more than one) and, for SWIFT, who pays the charges.
+    private func updateRails() {
+        railBox.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let (options, chosen) = rails()
+        var rows: [UIView] = options.map { r -> UIView in
+            let price = TransferFee.price(rail: r, charges: charges)
+            let cost = price.total == 0 ? "Free" : "AED \(store.amount(price.total))"
+            let tick = UIImageView(image: Bank.symbol(r == chosen ? "checkmark.circle.fill" : "circle", 20))
+            tick.tintColor = r == chosen ? Bank.blue : Bank.muted
+            return AccountRow(icon: nil, title: r.title, detail: "\(r.arrival) · \(cost)", trailing: tick, chevron: false) { [weak self] in
+                self?.rail = r
+                self?.updateSummary()
+            }
+        }
+        if chosen == .swift {
+            rows.append(MoneyUI.picker("Charges", current: "\(charges.rawValue) · \(charges.title)",
+                                       options: Charges.allCases.map { "\($0.rawValue) · \($0.title)" }) { [weak self] pick in
+                self?.charges = Charges(rawValue: String(pick.prefix(3))) ?? .sha
+                self?.updateSummary()
+            })
+            rows.append(Bank.label(charges.detail, .regular, 13, color: Bank.muted, style: .footnote, lines: 0))
+        } else if options.count == 1, chosen == .uaefts {
+            rows.append(Bank.label("Above AED \(store.amount(Rail.instantLimitAED)) UAE instant payments aren't possible; it goes by UAEFTS.",
+                                   .regular, 13, color: Bank.muted, style: .footnote, lines: 0))
+        }
+        railBox.addArrangedSubview(SoftGroup(rows))
+    }
+
+    private func quote() -> MoneyStore.AbroadQuote? {
+        guard let b = beneficiary, let from = from, let value = MoneyUI.amount(amount.0.text) else { return nil }
+        return MoneyStore.shared.abroadQuote(receive: value, in: b.currency, from: from.currency, rail: rails().chosen, charges: charges)
+    }
+
     private func updateSummary() {
+        updateRails()
         summary.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        guard let b = beneficiary, let from = from, let value = MoneyUI.amount(amount.0.text) else {
+        guard let q = quote() else {
             send.isEnabled = false
             return
         }
-        let q = MoneyStore.shared.abroadQuote(receive: value, in: b.currency, from: from.currency)
-        let lines: [(String, String)] = [
-            ("They receive", MoneyUI.money(q.receive, q.currency)),
+        var lines: [(String, String)] = [
+            ("They receive", MoneyUI.money(q.receive, q.currency) + (q.charges == .ben && q.rail == .swift ? " less their banks' fees" : "")),
             ("Rate", q.from == q.currency ? "Same currency" : "1 \(q.from.rawValue) = \(q.rate) \(q.currency.rawValue)"),
-            ("Fee", MoneyUI.money(q.fee, q.from)),
-            ("You pay", MoneyUI.money(q.pay + q.fee, q.from)),
-            ("Arrives", b.isAbroad ? "In 1–2 working days" : "Today"),
+            ("Amount", MoneyUI.money(q.pay, q.from)),
+            ("Fee", q.fee == 0 ? "Free" : MoneyUI.money(q.fee, q.from)),
+            ("You pay", MoneyUI.money(q.total, q.from)),
+            ("Arrives", q.rail.arrival),
         ]
+        if let from = from, MoneyStore.shared.balance(from) < q.total {
+            lines.append(("Available", MoneyUI.money(MoneyStore.shared.balance(from), from.currency)))
+        }
         summary.addArrangedSubview(SoftGroup(lines.map { line -> UIView in
-            let value = Bank.label(line.1, .bold, 14, color: Bank.text)
+            let value = Bank.label(line.1, .bold, 14, color: Bank.text, lines: 2)
             return AccountRow(icon: nil, title: line.0, trailing: value, chevron: false)
         }))
         send.isEnabled = true
@@ -240,26 +294,40 @@ final class SendAbroadViewController: AccountScreen {
 
     private func confirm() {
         let money = MoneyStore.shared
-        guard let b = beneficiary, let from = from, let value = MoneyUI.amount(amount.0.text) else { return }
-        let q = money.abroadQuote(receive: value, in: b.currency, from: from.currency)
+        guard let b = beneficiary, let from = from, let q = quote() else { return }
         let text = (note.0.text ?? "").trimmingCharacters(in: .whitespaces)
         view.endEditing(true)
-        MoneyUI.confirm("Send \(MoneyUI.money(q.receive, q.currency)) to \(b.name)") { [weak self] in
+        let a = UIAlertController(title: "Send \(MoneyUI.money(q.receive, q.currency))?",
+                                  message: "To \(b.name) by \(q.rail.title).\nYou pay \(MoneyUI.money(q.total, q.from)), fee included. \(q.rail.arrival).",
+                                  preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "Not now", style: .cancel))
+        a.addAction(UIAlertAction(title: "Send", style: .default) { [weak self] _ in
             guard let self = self else { return }
-            Task {
-                do {
-                    try await money.sendAbroad(to: b, from: from, quote: q, purpose: self.purpose, note: text, key: self.key)
-                    await MainActor.run {
-                        let a = UIAlertController(title: "On its way",
-                                                  message: "\(MoneyUI.money(q.receive, q.currency)) to \(b.name). You'll get a notification when it arrives.",
-                                                  preferredStyle: .alert)
-                        a.addAction(UIAlertAction(title: "Done", style: .default) { _ in self.navigationController?.popViewController(animated: true) })
-                        self.present(a, animated: true)
+            MoneyUI.confirm("Send \(MoneyUI.money(q.receive, q.currency)) to \(b.name)", on: self) { [weak self] in
+                guard let self = self else { return }
+                self.send.isEnabled = false
+                Task {
+                    do {
+                        let id = try await money.sendAbroad(to: b, from: from, quote: q, purpose: self.purpose, note: text, key: self.key)
+                        await MainActor.run { self.showStatus(id) }
+                    } catch {
+                        await MainActor.run {
+                            self.send.isEnabled = true
+                            MoneyUI.errorAlert(error, on: self)
+                        }
                     }
-                } catch {
-                    await MainActor.run { MoneyUI.errorAlert(error, on: self) }
                 }
             }
-        }
+        })
+        present(a, animated: true)
+    }
+
+    /// Replaces this screen with the transfer's status page, so Back goes to the beneficiaries.
+    private func showStatus(_ id: UUID) {
+        guard let nav = navigationController else { return }
+        var stack = nav.viewControllers
+        stack.removeLast()
+        stack.append(TransferStatusViewController(id))
+        nav.setViewControllers(stack, animated: true)
     }
 }

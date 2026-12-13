@@ -21,6 +21,14 @@ final class WalletStore {
         var category: Category? = nil
         /// Shown on the receipt, for support: "DRO-7K2M9QXA".
         let reference: String = Transaction.newReference()
+        /// The payment's id at Diraco Pay, for money that came in through the pay link (used to refund it).
+        var remoteID: String? = nil
+
+        /// Who paid or was paid: "From Sara Ali" → "Sara Ali".
+        var counterparty: String {
+            for prefix in ["From ", "To "] where title.hasPrefix(prefix) { return String(title.dropFirst(prefix.count)) }
+            return title
+        }
 
         var spendingCategory: Category {
             if let category = category { return category }
@@ -376,7 +384,8 @@ final class WalletStore {
         remoteIDs.insert(remoteID)
         balance += amount
         let detail = note.isEmpty || note == "Pay link" ? "Paid your pay link" : note
-        let t = Transaction(title: "From \(payer)", detail: detail, amount: amount, date: date, kind: .received)
+        var t = Transaction(title: "From \(payer)", detail: detail, amount: amount, date: date, kind: .received)
+        if !remoteID.hasPrefix("sample") { t.remoteID = remoteID }
         let i = transactions.firstIndex(where: { $0.date < date }) ?? transactions.count
         transactions.insert(t, at: i)
         NotificationCenter.default.post(name: Self.didChange, object: self)

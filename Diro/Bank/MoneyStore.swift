@@ -1,3 +1,4 @@
+import DiroBanking
 import Foundation
 
 /// Accounts in AED, EUR, USD and GBP, currency exchange, beneficiaries, transfers abroad, scheduled and recurring
@@ -84,24 +85,32 @@ final class MoneyStore {
         account.currency == .aed && account.remoteID == nil ? wallet.balance : account.balance
     }
 
-    /// Connected: loads your accounts and beneficiaries from Diraco Pay. Sandbox: does nothing.
+    /// Connected: loads your accounts and beneficiaries from Diraco Pay. Sandbox: does nothing. Errors are ignored;
+    /// `BankSync` uses `sync()` and shows them.
     func refresh() async {
+        try? await sync()
+    }
+
+    /// Loads accounts and beneficiaries from Diraco Pay and replaces what's shown. Throws when it can't, leaving the
+    /// last data on screen.
+    func sync() async throws {
         guard BankingAPI.isConnected else { return }
-        if let remote = try? await BankingAPI.accounts() {
-            let list = remote.compactMap { a -> Account? in
-                guard let c = Currency(rawValue: a.currency) else { return nil }
-                return Account(id: a.id, currency: c, name: a.name, iban: a.number,
-                               balance: Decimal(string: a.balance.available) ?? 0, remoteID: a.id)
-            }
-            await MainActor.run { accounts = list.sorted { $0.currency == .aed && $1.currency != .aed }; changed() }
+        let remoteAccounts = try await BankingAPI.accounts()
+        let remoteBeneficiaries = try await BankingAPI.beneficiaries()
+        let list = remoteAccounts.compactMap { a -> Account? in
+            guard let c = Currency(rawValue: a.currency) else { return nil }
+            return Account(id: a.id, currency: c, name: a.name, iban: a.number,
+                           balance: Amounts.fromWire(a.balance.available) ?? 0, remoteID: a.id)
         }
-        if let remote = try? await BankingAPI.beneficiaries() {
-            let list = remote.compactMap { b -> Beneficiary? in
-                guard let c = Currency(rawValue: b.currency) else { return nil }
-                return Beneficiary(id: b.id, name: b.name, iban: b.iban ?? "", bic: b.bic ?? "", bank: b.bankName ?? "",
-                                   country: b.countryCode, currency: c, screening: Self.screening(b.screeningStatus), remoteID: b.id)
-            }
-            await MainActor.run { beneficiaries = list; changed() }
+        let people = remoteBeneficiaries.compactMap { b -> Beneficiary? in
+            guard let c = Currency(rawValue: b.currency) else { return nil }
+            return Beneficiary(id: b.id, name: b.name, iban: b.iban ?? "", bic: b.bic ?? "", bank: b.bankName ?? "",
+                               country: b.countryCode, currency: c, screening: Self.screening(b.screeningStatus), remoteID: b.id)
+        }
+        await MainActor.run {
+            accounts = list.sorted { $0.currency == .aed && $1.currency != .aed }
+            beneficiaries = people
+            changed()
         }
     }
 
@@ -138,35 +147,67 @@ final class MoneyStore {
         let buyAmount: Decimal
         /// Units of `buy` for one unit of `sell`, after the spread.
         let rate: Decimal
+        /// The mid-market rate, before the spread.
+        let midRate: Decimal
+        /// Charged on top, in `sell`.
         let fee: Decimal
         let expires: Date
         var isExpired: Bool { expires < Date() }
+        var secondsLeft: Int { max(0, Int(expires.timeIntervalSinceNow.rounded(.down))) }
+        /// What you pay in total, in `sell`.
+        var total: Decimal { sellAmount + fee }
+        /// What the spread costs you, in `buy`: the amount at the mid rate minus what you get.
+        var spreadCost: Decimal { max(0, Amounts.round(sellAmount * midRate) - buyAmount) }
     }
 
-    /// The spread on the sample rate: 0.5%.
-    static let spread = Decimal(string: "0.005") ?? 0.005
+    /// Sample pricing: 0.5% spread, a fee of 2 below 100, rate held 30 seconds, smallest exchange 10 (`FXPricing.standard`).
+    static let pricing = FXPricing.standard
 
+    /// The live rate: from Diraco Pay when connected, otherwise from the sample rates.
     func quote(sell: Currency, buy: Currency, amount: Decimal) async throws -> Quote {
         guard sell != buy else { throw MoneyError.sameCurrency }
         if BankingAPI.isConnected {
             let q = try await mapped { try await BankingAPI.quote(sell: sell.rawValue, buy: buy.rawValue, amount: amount) }
-            return Quote(id: q.id, sell: sell, buy: buy, sellAmount: Decimal(string: q.sellAmount) ?? amount,
-                         buyAmount: Decimal(string: q.buyAmount) ?? 0, rate: Decimal(string: q.customerRate) ?? 0,
-                         fee: Decimal(string: q.fee) ?? 0, expires: q.expiresAtUtc)
+            let rate = Amounts.fromWire(q.customerRate) ?? 0
+            return Quote(id: q.id, sell: sell, buy: buy, sellAmount: Amounts.fromWire(q.sellAmount) ?? amount,
+                         buyAmount: Amounts.fromWire(q.buyAmount) ?? 0, rate: rate,
+                         midRate: Amounts.fromWire(q.midRate) ?? rate,
+                         fee: Amounts.fromWire(q.fee) ?? 0, expires: q.expiresAtUtc)
         }
-        return sampleQuote(sell: sell, buy: buy, amount: amount)
+        return try sampleQuote(sell: sell, buy: buy, amount: amount)
     }
 
-    func sampleQuote(sell: Currency, buy: Currency, amount: Decimal) -> Quote {
-        let mid = sell.aedPerUnit / buy.aedPerUnit
-        let rate = Self.round(mid * (1 - Self.spread), 4)
-        return Quote(id: UUID(), sell: sell, buy: buy, sellAmount: amount, buyAmount: Self.round(amount * rate, 2),
-                     rate: rate, fee: 0, expires: Date().addingTimeInterval(30))
+    func sampleQuote(sell: Currency, buy: Currency, amount: Decimal) throws -> Quote {
+        guard let s = DiroBanking.Currency(rawValue: sell.rawValue), let b = DiroBanking.Currency(rawValue: buy.rawValue) else {
+            throw MoneyError.sameCurrency
+        }
+        do {
+            let q = try FX.quote(sell: s, buy: b, amount: amount, rates: Self.rates, pricing: Self.pricing)
+            return Quote(id: q.id, sell: sell, buy: buy, sellAmount: q.sellAmount, buyAmount: q.buyAmount, rate: q.rate,
+                         midRate: q.midRate, fee: q.fee, expires: q.expires)
+        } catch FXError.belowMinimum(let minimum) {
+            throw MoneyError.backend("The smallest exchange is \(sell.rawValue) \(wallet.amount(minimum)).")
+        } catch {
+            throw MoneyError.sameCurrency
+        }
     }
+
+    /// The rate without a minimum: for "1 EUR = 3.96 AED" lines and the rates board.
+    func indicativeRate(sell: Currency, buy: Currency) -> (mid: Decimal, rate: Decimal) {
+        guard let s = DiroBanking.Currency(rawValue: sell.rawValue), let b = DiroBanking.Currency(rawValue: buy.rawValue),
+              let mid = Self.rates.mid(s, b) else { return (1, 1) }
+        return (Amounts.round(mid, 6), Amounts.round(mid * (1 - Self.pricing.spread), 6))
+    }
+
+    /// The sample rates (AED is pegged to USD at 3.6725; the others are examples).
+    static let rates = FXRates(aedPerUnit: Dictionary(uniqueKeysWithValues: Currency.allCases.compactMap { c in
+        DiroBanking.Currency(rawValue: c.rawValue).map { ($0, c.aedPerUnit) }
+    }))
 
     /// Exchanges between two of your accounts. The same `key` twice does it once (a double tap, a retry).
     func exchange(_ q: Quote, key: UUID) async throws {
         guard !done.contains(key) else { return }
+        try await MainActor.run { try BankSync.shared.requireOnline() }
         guard !q.isExpired else { throw MoneyError.quoteExpired }
         guard let from = accounts.first(where: { $0.currency == q.sell }),
               let to = accounts.first(where: { $0.currency == q.buy }) else { throw MoneyError.sameCurrency }
@@ -183,6 +224,7 @@ final class MoneyStore {
             let title = "Exchanged \(q.sell.rawValue) → \(q.buy.rawValue)"
             post(-(q.sellAmount + q.fee), to: from, title: title, kind: .payment)
             post(q.buyAmount, to: to, title: title, kind: .topUp)
+            PaymentEngine.shared.recordExchange(q)
             changed()
         }
     }
@@ -268,48 +310,71 @@ final class MoneyStore {
         changed()
     }
 
-    /// What a transfer abroad costs: the amount they get, what you pay in your currency, the rate and the fee.
+    /// What a transfer costs: the amount they get, what you pay in your currency, the rate, the fee, the rail and
+    /// who pays the charges.
     struct AbroadQuote {
         let receive: Decimal
         let currency: Currency
         let pay: Decimal
+        /// Diro's fee plus, with OUR, the charges of the banks in between; in `from`.
         let fee: Decimal
         let rate: Decimal
         let from: Currency
+        let rail: Rail
+        let charges: Charges
+        var total: Decimal { pay + fee }
     }
 
-    /// Fixed sample fee per transfer abroad, in the sending currency's dirham value.
-    static let abroadFeeAED: Decimal = 15
+    /// The ways a transfer to this beneficiary can go, best first: Aani instant or UAEFTS at home, SWIFT abroad.
+    func rails(for b: Beneficiary, receive: Decimal) -> [Rail] {
+        guard let c = DiroBanking.Currency(rawValue: b.currency.rawValue) else { return [.swift] }
+        return Rail.options(country: b.country, currency: c, amountAED: receive * b.currency.aedPerUnit)
+    }
 
-    func abroadQuote(receive: Decimal, in currency: Currency, from: Currency) -> AbroadQuote {
-        let q = sampleQuote(sell: from, buy: currency, amount: 1)
-        let rate = from == currency ? 1 : q.rate
-        let pay = rate > 0 ? Self.round(receive / rate, 2) : 0
-        let fee = Self.round(Self.abroadFeeAED / from.aedPerUnit, 2)
-        return AbroadQuote(receive: receive, currency: currency, pay: pay, fee: fee, rate: rate, from: from)
+    func abroadQuote(receive: Decimal, in currency: Currency, from: Currency, rail: Rail = .swift, charges: Charges = .sha) -> AbroadQuote {
+        let rate = from == currency ? 1 : indicativeRate(sell: from, buy: currency).rate
+        let pay = rate > 0 ? Amounts.roundUp(receive / rate) : 0
+        let price = TransferFee.price(rail: rail, charges: charges)
+        let fee = Amounts.roundUp(price.total / from.aedPerUnit)
+        return AbroadQuote(receive: receive, currency: currency, pay: pay, fee: fee, rate: rate, from: from,
+                           rail: rail, charges: rail == .swift ? charges : .sha)
     }
 
     /// Sends money to a beneficiary. Needs a verified identity and a cleared beneficiary. The same `key` twice sends once.
-    func sendAbroad(to b: Beneficiary, from account: Account, quote q: AbroadQuote, purpose: String, note: String, key: UUID) async throws {
-        guard !done.contains(key) else { return }
+    @discardableResult
+    func sendAbroad(to b: Beneficiary, from account: Account, quote q: AbroadQuote, purpose: String, note: String, key: UUID) async throws -> UUID {
+        if let earlier = PaymentEngine.shared.payment(forKey: key) { return earlier.id }
+        try await MainActor.run { try BankSync.shared.requireOnline() }
         guard isVerified else { throw MoneyError.needsVerification }
         guard b.screening == .cleared else { throw MoneyError.notCleared }
         guard balance(account) >= q.pay + q.fee else { throw MoneyError.notEnough }
+        var remote: BankingAPI.Transfer?
         if BankingAPI.isConnected {
             guard let from = account.remoteID, let to = b.remoteID else { throw MoneyError.backend("Still loading. Try again in a moment.") }
-            _ = try await mapped {
+            remote = try await mapped {
                 try await BankingAPI.transfer(type: "external", from: from, beneficiary: to, amount: q.pay,
                                               description: note.isEmpty ? purpose : "\(purpose): \(note)", idempotencyKey: key)
             }
         }
-        await MainActor.run {
+        let sent = remote
+        return await MainActor.run { () -> UUID in
             done.insert(key)
             post(-(q.pay + q.fee), to: account, title: "To \(b.name)",
                  detail: "\(q.currency.rawValue) \(wallet.amount(q.receive)) · \(purpose)", kind: .transfer)
+            let payment = PaymentEngine.shared.recordTransfer(to: b, from: account, quote: q, purpose: purpose, note: note,
+                                                              key: key, remote: sent)
             ProfileStore.shared.add(.outgoing, "\(q.currency.rawValue) \(wallet.amount(q.receive)) to \(b.name)",
-                                    "On its way to \(b.bank), \(Self.countryName(b.country)). Usually 1–2 working days.")
+                                    "On its way to \(b.bank.isEmpty ? Self.countryName(b.country) : b.bank) by \(q.rail.title). \(q.rail.arrival).")
             changed()
+            return payment.id
         }
+    }
+
+    /// Puts money back in an account: a cancelled transfer, a returned payment. Sandbox only; connected, the backend books it.
+    func credit(_ amount: Decimal, currency: Currency, title: String, detail: String) {
+        guard let account = accounts.first(where: { $0.currency == currency }) else { return }
+        post(amount, to: account, title: title, detail: detail, kind: .received)
+        changed()
     }
 
     // MARK: Scheduled and recurring payments

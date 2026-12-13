@@ -71,4 +71,9 @@ enum MoneyUI {
     static func confirm(_ reason: String, then work: @escaping () -> Void) {
         AppLock.confirm(reason, then: work)
     }
+
+    /// Money going out: Face ID (when on), then a code from the authenticator app (when two-factor is on).
+    static func confirm(_ reason: String, on vc: UIViewController, then work: @escaping () -> Void) {
+        TwoFactor.confirm(reason, on: vc, then: work)
+    }
 }

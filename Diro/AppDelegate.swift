@@ -63,12 +63,23 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         })
     }
 
+    /// When Diro went to the background: within the auto-lock delay it opens without Face ID.
+    private var leftAt: Date?
+
     func applicationDidEnterBackground(_ application: UIApplication) {
+        leftAt = Date()
+        // Always covered, so balances never show in the app switcher.
         if DiracoServices.auth?.currentSession != nil { lock() }
     }
 
     func applicationWillEnterForeground(_ application: UIApplication) {
-        if lockWindow != nil { askToUnlock = true }
+        guard lockWindow != nil else { return }
+        let grace = TimeInterval(ProfileStore.shared.autoLockMinutes * 60)
+        if grace > 0, let left = leftAt, Date().timeIntervalSince(left) < grace {
+            unlock()
+        } else {
+            askToUnlock = true
+        }
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {

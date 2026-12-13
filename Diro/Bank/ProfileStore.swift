@@ -79,6 +79,12 @@ final class ProfileStore {
     }
 
     /// Ask for Face ID before showing card numbers and before sending money.
+    /// Minutes Diro may stay in the background before it asks for Face ID again (0: at once).
+    var autoLockMinutes: Int {
+        get { defaults.object(forKey: "diro.autoLockMinutes") as? Int ?? 0 }
+        set { defaults.set(newValue, forKey: "diro.autoLockMinutes"); changed() }
+    }
+
     var confirmWithBiometrics: Bool {
         get { defaults.object(forKey: "diro.confirmBiometrics") as? Bool ?? true }
         set { defaults.set(newValue, forKey: "diro.confirmBiometrics"); changed() }

@@ -112,20 +112,33 @@ final class SecurityViewController: AccountScreen {
 
         add(status, 28)
         add(caption("ON THIS PHONE"), 8)
+        let minutes = profile.autoLockMinutes
+        let delays = [0, 1, 5, 15]
+        let delayName: (Int) -> String = { $0 == 0 ? "At once" : "After \($0) min" }
+        let autoLock = MoneyUI.picker("Lock again", current: delayName(minutes), options: delays.map(delayName)) { [weak self] pick in
+            self?.profile.autoLockMinutes = delays.first { delayName($0) == pick } ?? 0
+        }
         add(SoftGroup([
             AccountRow(icon: "lock", title: "Lock with \(method)", detail: "Asked each time Diro opens", trailing: lock, chevron: false),
-            AccountRow(icon: "icon-card", title: "Confirm sensitive steps", detail: "Card numbers and PIN need \(method)", trailing: confirm, chevron: false),
-        ]), 28)
+            AccountRow(icon: "icon-card", title: "Confirm sensitive steps", detail: "Card numbers, PIN and money out need \(method)", trailing: confirm, chevron: false),
+        ]), 8)
+        if profile.appLock {
+            add(Bank.hstack([Bank.label("Lock again after leaving Diro", .regular, 14, color: Bank.text, lines: 0), UIView(), autoLock], spacing: 8), 28)
+        } else {
+            add(UIView(), 20)
+        }
         add(caption("SIGN-IN · AUTH.DIRACO.COM"), 8)
         add(SoftGroup([
             AccountRow(icon: "lock.open", title: "Change password", detail: "On your DIRACO account page") { [weak self] in
                 self?.openAuth("profile")
             },
-            AccountRow(icon: "icon-check-circle", title: "Two-factor authentication", detail: "Coming soon to your DIRACO account") { [weak self] in
-                self?.notice("Two-factor authentication", "A code from an authenticator app at every sign-in. It's coming to auth.diraco.com; when it's there, you turn it on there and this page shows it.")
+            AccountRow(icon: "icon-check-circle", title: "Two-factor authentication",
+                       detail: TwoFactor.isOn ? "On · code from your authenticator app" : "Off · add a code from an authenticator app") { [weak self] in
+                self?.navigationController?.pushViewController(TwoFactorViewController(), animated: true)
             },
-            AccountRow(icon: "icon-person", title: "Passkeys", detail: "Coming soon: sign in with \(method), no password") { [weak self] in
-                self?.notice("Passkeys", "A passkey lets you sign in with \(method) instead of a password. auth.diraco.com doesn't offer passkeys yet; Diro will as soon as it does.")
+            AccountRow(icon: "icon-person", title: "Passkeys",
+                       detail: PasskeyService.isAvailable ? "Sign in with \(method), no password" : "Waiting for auth.diraco.com to support them") { [weak self] in
+                self?.addPasskey()
             },
         ]), 28)
         add(caption("DEVICES AND SIGN-INS"), 8)
@@ -136,7 +149,39 @@ final class SecurityViewController: AccountScreen {
             AccountRow(icon: "icon-list", title: "Login history", detail: "Where and when your account was used") { [weak self] in
                 self?.navigationController?.pushViewController(LoginHistoryViewController(), animated: true)
             },
+            AccountRow(icon: "icon-close", title: "Sign out everywhere else", detail: "Every other phone and browser") { [weak self] in
+                self?.askSignOutEverywhere()
+            },
         ]), 0)
+    }
+
+    private func addPasskey() {
+        guard PasskeyService.isAvailable else {
+            notice("Passkeys", "A passkey lets you sign in with \(AppLock.methodName) instead of a password. The app is ready; auth.diraco.com needs to support passkeys first.")
+            return
+        }
+        let service = PasskeyService(anchor: view.window)
+        Task { [weak self] in
+            do { try await service.register() } catch {
+                await MainActor.run { if let self = self, !(error is CancellationError) { MoneyUI.errorAlert(error, on: self) } }
+            }
+        }
+    }
+
+    private func askSignOutEverywhere() {
+        let a = UIAlertController(title: "Sign out everywhere else?", message: "Every other phone and browser has to sign in again. This phone stays signed in.",
+                                  preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        a.addAction(UIAlertAction(title: "Sign out", style: .destructive) { [weak self] _ in
+            AppLock.confirm("Sign out everywhere else") {
+                Task {
+                    do { try await SessionService.signOutEverywhereElse() } catch {
+                        await MainActor.run { if let self = self { MoneyUI.errorAlert(error, on: self) } }
+                    }
+                }
+            }
+        })
+        present(a, animated: true)
     }
 
     private func setAppLock(_ toggle: UISwitch) {

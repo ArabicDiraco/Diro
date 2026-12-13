@@ -37,6 +37,12 @@ enum DiracoServices {
     static let bankingCustomerReference: String? = nil
     /// "test" until DIRO is approved for live payments.
     static let diroMode = "test"
+    /// Passkeys: the relying party (auth.diraco.com) and the auth API that makes and checks the challenges
+    /// (`/api/v1/auth/passkeys/…`, see docs/BACKEND-AND-COMPLIANCE.md). Nil until the auth site supports passkeys;
+    /// the app also needs `webcredentials:auth.diraco.com` (in Diro.entitlements) and the site's
+    /// apple-app-site-association listing this app.
+    static let passkeyRelyingParty: String? = nil
+    static let authAPIBaseURL: URL? = nil
 
     /// A short-lived Diraco Pay token for the signed-in person, from the app's own server (the sign-in broker),
     /// which makes it with the service key (`POST /api/v1/diraco-pay/session`). The key never ships in the app.

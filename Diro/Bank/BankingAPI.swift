@@ -1,3 +1,4 @@
+import DiroBanking
 import Foundation
 
 /// Client for Diraco Pay banking, `/api/v1/banking/customers/{ref}/…` (see `backend/docs/banking/API.md` in DiracoPay).
@@ -14,18 +15,58 @@ enum BankingAPI {
 
     static var isConnected: Bool { DiracoServices.diroAccountBaseURL != nil && DiracoServices.bankingCustomerReference != nil }
 
-    struct Balance: Decodable { let available: String }
-    struct Account: Decodable { let id: UUID; let number: String; let name: String; let currency: String; let status: String; let balance: Balance }
-    struct Beneficiary: Decodable {
-        let id: UUID; let name: String; let type: String; let iban: String?; let bic: String?; let bankName: String?
-        let countryCode: String; let currency: String; let screeningStatus: String
+    // The wire types live in DiroBanking (tested against the backend's JSON).
+    typealias Account = BankingDTO.Account
+    typealias Activity = BankingDTO.Activity
+    typealias Overview = BankingDTO.Overview
+    typealias Beneficiary = BankingDTO.Beneficiary
+    typealias Quote = BankingDTO.Quote
+    typealias Transfer = BankingDTO.Transfer
+    typealias Card = BankingDTO.Card
+    typealias Notice = BankingDTO.Notification
+
+    static func overview() async throws -> Overview { try await call("overview") }
+
+    /// One page of booked money movements, newest first.
+    static func activity(account: UUID? = nil, page: Int = 1, pageSize: Int = 50) async throws -> BankingDTO.Page<Activity> {
+        var query = [URLQueryItem(name: "page", value: "\(page)"), URLQueryItem(name: "pageSize", value: "\(pageSize)")]
+        if let account = account { query.append(URLQueryItem(name: "accountId", value: account.uuidString)) }
+        return try await call("activity", query: query)
     }
-    struct Quote: Decodable {
-        let id: UUID; let sellCurrency: String; let buyCurrency: String; let sellAmount: String; let buyAmount: String
-        let customerRate: String; let fee: String; let expiresAtUtc: Date
+
+    static func transfers(page: Int = 1) async throws -> BankingDTO.Page<Transfer> {
+        try await call("transfers", query: [URLQueryItem(name: "page", value: "\(page)")])
     }
-    struct Transfer: Decodable { let id: UUID; let reference: String; let status: String; let statusReason: String? }
-    struct Card: Decodable { let id: UUID; let last4: String; let expiry: String; let status: String; let form: String }
+
+    /// One transfer with its status history.
+    static func transfer(_ id: UUID) async throws -> Transfer { try await call("transfers/\(id.uuidString)") }
+
+    /// Only while it hasn't gone to the payment rail yet (`TransferStatus.canCancel`).
+    static func cancelTransfer(_ id: UUID) async throws -> Transfer {
+        try await call("transfers/\(id.uuidString)/cancel", method: "POST", body: [:])
+    }
+
+    static func cards() async throws -> [Card] { try await call("cards") }
+
+    /// `action`: freeze, unfreeze, activate or cancel.
+    static func card(_ id: UUID, _ action: String) async throws -> Card {
+        try await call("cards/\(id.uuidString)/\(action)", method: "POST", body: [:])
+    }
+
+    static func setCardLimits(_ id: UUID, daily: Decimal?, monthly: Decimal?, online: Bool?, contactless: Bool?) async throws -> Card {
+        var body: [String: Any] = [:]
+        if let daily = daily { body["dailyLimit"] = Amounts.wire(daily) }
+        if let monthly = monthly { body["monthlyLimit"] = Amounts.wire(monthly) }
+        if let online = online { body["onlinePayments"] = online }
+        if let contactless = contactless { body["contactless"] = contactless }
+        return try await call("cards/\(id.uuidString)", method: "PATCH", body: body)
+    }
+
+    static func notifications() async throws -> [Notice] { try await call("notifications") }
+
+    static func markNotificationsRead() async throws {
+        let _: Empty = try await call("notifications/read", method: "POST", body: [:])
+    }
 
     static func accounts() async throws -> [Account] { try await call("accounts") }
 
@@ -46,13 +87,13 @@ enum BankingAPI {
     }
 
     static func quote(sell: String, buy: String, amount: Decimal) async throws -> Quote {
-        try await call("quotes", method: "POST", body: ["sellCurrency": sell, "buyCurrency": buy, "sellAmount": "\(amount)"])
+        try await call("quotes", method: "POST", body: ["sellCurrency": sell, "buyCurrency": buy, "sellAmount": Amounts.wire(amount)])
     }
 
     /// `type` "fx" (between your own accounts, with a quote) or "external" (to a beneficiary).
     static func transfer(type: String, from: UUID, toAccountNumber: String? = nil, beneficiary: UUID? = nil,
                          amount: Decimal, quote: UUID? = nil, description: String, idempotencyKey: UUID) async throws -> Transfer {
-        var body: [String: String] = ["type": type, "fromAccountId": from.uuidString, "amount": "\(amount)",
+        var body: [String: Any] = ["type": type, "fromAccountId": from.uuidString, "amount": Amounts.wire(amount),
                                       "description": description, "idempotencyKey": idempotencyKey.uuidString]
         if let toAccountNumber = toAccountNumber { body["toAccountNumber"] = toAccountNumber }
         if let beneficiary = beneficiary { body["beneficiaryId"] = beneficiary.uuidString }
@@ -67,13 +108,16 @@ enum BankingAPI {
     // MARK: Plumbing
 
     private struct Empty: Decodable {}
-    private struct ErrorBody: Decodable { struct E: Decodable { let message: String? }; let error: E? }
 
-    private static func call<T: Decodable>(_ path: String, method: String = "GET", body: [String: String]? = nil,
+    private static func call<T: Decodable>(_ path: String, method: String = "GET", query: [URLQueryItem] = [], body: [String: Any]? = nil,
                                            idempotencyKey: UUID? = nil) async throws -> T {
         guard let base = DiracoServices.diroAccountBaseURL, let ref = DiracoServices.bankingCustomerReference else { throw Failure.notConnected }
         guard let token = await DiracoServices.diroAccessToken() else { throw Failure.signedOut }
-        let url = base.appendingPathComponent("api/v1/banking/customers").appendingPathComponent(ref).appendingPathComponent(path)
+        var url = base.appendingPathComponent("api/v1/banking/customers").appendingPathComponent(ref).appendingPathComponent(path)
+        if !query.isEmpty, var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            parts.queryItems = query
+            url = parts.url ?? url
+        }
         var req = URLRequest(url: url, timeoutInterval: 20)
         req.httpMethod = method
         req.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -87,20 +131,10 @@ enum BankingAPI {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 401 { throw Failure.signedOut }
         guard (200..<300).contains(status) else {
-            if let message = (try? JSONDecoder().decode(ErrorBody.self, from: data))?.error?.message { throw Failure.refused(message) }
+            if let message = (try? BankingDTO.decoder.decode(BankingDTO.ErrorBody.self, from: data))?.error?.message { throw Failure.refused(message) }
             throw Failure.http(status)
         }
         if status == 204 || data.isEmpty, let empty = Empty() as? T { return empty }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { d in
-            let s = try d.singleValueContainer().decode(String.self)
-            let f = ISO8601DateFormatter()
-            f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            if let date = f.date(from: s) { return date }
-            f.formatOptions = [.withInternetDateTime]
-            if let date = f.date(from: s) { return date }
-            throw DecodingError.dataCorrupted(.init(codingPath: d.codingPath, debugDescription: "Date \(s)"))
-        }
-        return try decoder.decode(T.self, from: data)
+        return try BankingDTO.decoder.decode(T.self, from: data)
     }
 }

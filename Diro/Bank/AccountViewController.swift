@@ -40,7 +40,25 @@ class AccountScreen: UIViewController {
             content.leadingAnchor.constraint(equalTo: scroll.frameLayoutGuide.leadingAnchor, constant: 20),
             content.trailingAnchor.constraint(equalTo: scroll.frameLayoutGuide.trailingAnchor, constant: -20),
         ])
+        // Pull down to load the latest from Diraco Pay; the bar at the bottom says when you're offline or it failed.
+        let pull = UIRefreshControl()
+        pull.addAction(UIAction { [weak pull] _ in
+            Task { @MainActor in
+                await BankSync.shared.refresh()
+                pull?.endRefreshing()
+            }
+        }, for: .valueChanged)
+        scroll.refreshControl = pull
+        let bar = SyncStatusBar()
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(bar)
+        NSLayoutConstraint.activate([
+            bar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -8),
+            bar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
+            bar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
+        ])
         NotificationCenter.default.addObserver(self, selector: #selector(storeChanged), name: WalletStore.didChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(storeChanged), name: PaymentEngine.didChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(storeChanged), name: ProfileStore.didChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(storeChanged), name: MoneyStore.didChange, object: nil)
         render()
@@ -438,6 +456,34 @@ enum StatementPDF {
                 draw(title, x: margin, y: y, font: Bank.font(.regular, 11), color: Bank.muted)
                 draw(value, x: margin + 150, y: y, font: Bank.font(.semibold, 11), color: Bank.text, width: page.width - 2 * margin - 150)
                 y += 22
+            }
+            footer()
+        }
+    }
+
+    /// Proof of payment for a transfer: who, how much, which rail, the reference and SWIFT tracker (UETR), and every
+    /// status the payment went through with its time.
+    static func proof(_ p: PaymentEngine.Payment, store: WalletStore, holder: String, lines: [(String, String)]) -> Data {
+        let when = DateFormatter()
+        when.dateStyle = .medium
+        when.timeStyle = .medium
+        return UIGraphicsPDFRenderer(bounds: page).pdfData { ctx in
+            ctx.beginPage()
+            var y = header(title: "Proof of payment", subtitle: p.reference, store: store, holder: holder)
+            y = text("\(p.currency) \(store.amount(p.amount))", at: y, font: Bank.font(.heavy, 26), color: Bank.text) + 4
+            y = text("To \(p.payee) · \(p.status.title)", at: y, font: Bank.font(.bold, 13), color: Bank.text) + 18
+            for (title, value) in lines {
+                draw(title, x: margin, y: y, font: Bank.font(.regular, 11), color: Bank.muted)
+                draw(value, x: margin + 150, y: y, font: Bank.font(.semibold, 11), color: Bank.text, width: page.width - 2 * margin - 150)
+                y += 22
+            }
+            y += 10
+            y = text("STATUS HISTORY", at: y, font: Bank.font(.semibold, 9), color: Bank.muted) + 6
+            for e in p.history.events {
+                draw(when.string(from: e.at), x: margin, y: y, font: Bank.font(.regular, 10.5), color: Bank.muted)
+                draw(e.note.map { "\(e.status.title) · \($0)" } ?? e.status.title, x: margin + 150, y: y,
+                     font: Bank.font(.semibold, 10.5), color: Bank.text, width: page.width - 2 * margin - 150)
+                y += 20
             }
             footer()
         }

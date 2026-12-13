@@ -37,7 +37,7 @@ final class BankTabBarController: UITabBarController {
         NotificationCenter.default.addObserver(self, selector: #selector(moneyReceived(_:)), name: DiroAccountService.didReceive, object: nil)
         DiroAccountService.shared.startWatching()
         MoneyStore.shared.runDueOrders()
-        Task { await MoneyStore.shared.refresh() }
+        BankSync.shared.start()
     }
 
     @objc private func moneyReceived(_ note: Notification) {
@@ -75,7 +75,7 @@ final class ActivityViewController: UITableViewController {
         tableView.backgroundColor = Bank.page
         tableView.separatorStyle = .none   // soft grey groups, no grey lines
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "t")
-        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Spending", style: .plain, target: self, action: #selector(openSpending))
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Overview", style: .plain, target: self, action: #selector(openSpending))
         tableView.tableHeaderView = {
             let banner = SandboxBanner()
             let wrap = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 56))
@@ -135,7 +135,7 @@ final class ActivityViewController: UITableViewController {
     }
 
     @objc private func openSpending() {
-        navigationController?.pushViewController(SpendingViewController(), animated: true)
+        navigationController?.pushViewController(FinancialOverviewViewController(), animated: true)
     }
 
     /// The full receipt, with the PDF and Report this transaction.

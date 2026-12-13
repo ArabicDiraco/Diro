@@ -7,6 +7,8 @@
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:diro.diraco.com</string>
+		<!-- Passkeys for sign-in at auth.diraco.com (used once DiracoServices.passkeyRelyingParty is set). -->
+		<string>webcredentials:auth.diraco.com</string>
 	</array>
 </dict>
 </plist>

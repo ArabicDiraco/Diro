@@ -102,7 +102,7 @@ final class DiroAccountService {
         let payers = ["Omar Al Mansoori", "Layla Mansoori", "Ahmed Hassan", "Fatima Noor"]
         let amounts: [Decimal] = [25, 40, 75, 120]
         let t = store.received(amounts.randomElement() ?? 25, from: payers.randomElement() ?? "Someone", note: "Pay link",
-                               date: Date(), remoteID: UUID().uuidString)
+                               date: Date(), remoteID: "sample-\(UUID().uuidString)")
         if let t = t { NotificationCenter.default.post(name: Self.didReceive, object: self, userInfo: ["transaction": t]) }
     }
 
@@ -119,7 +119,23 @@ final class DiroAccountService {
         return String((0..<20).map { _ in chars[Int(g.next() % UInt64(chars.count))] })
     }
 
+    /// Same as `isLive`; the name the payment engine uses.
+    var isConnected: Bool { isLive }
+
+    /// Pays back (part of) a payment you received. Needs the Approver role on the account at Diraco Pay.
+    /// `amount` in major units ("12.50"); the backend takes minor units. The same `key` twice refunds once.
+    func refund(paymentID: String, amount: Decimal, key: UUID) async throws {
+        var minor = amount * 100
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &minor, 0, .plain)
+        let body: [String: Any] = ["amount": NSDecimalNumber(decimal: rounded).int64Value, "reason": "requested_by_customer"]
+        let _: Ignored = try await call("payments/\(paymentID)/refund", method: "POST", body: body, key: key)
+    }
+
     // MARK: Backend
+
+    /// Any JSON answer whose content isn't needed.
+    private struct Ignored: Decodable {}
 
     private struct PayLinkAnswer: Decodable { let payLink: PayLinkDTO? }
     private struct PayLinkDTO: Decodable { let payToken: String?; let payUrl: String? }
@@ -148,7 +164,8 @@ final class DiroAccountService {
         }
     }
 
-    private func call<T: Decodable>(_ path: String, method: String = "GET", query: [URLQueryItem] = []) async throws -> T {
+    private func call<T: Decodable>(_ path: String, method: String = "GET", query: [URLQueryItem] = [],
+                                    body: [String: Any] = [:], key: UUID = UUID()) async throws -> T {
         guard let base = DiracoServices.diroAccountBaseURL, let ref = DiracoServices.diroAccountReference else { throw ServiceError.notConnected }
         guard let token = await DiracoServices.diroAccessToken() else { throw ServiceError.signedOut }
         let url = base.appendingPathComponent("api/v1/diro/accounts").appendingPathComponent(ref).appendingPathComponent(path)
@@ -161,8 +178,8 @@ final class DiroAccountService {
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         if method == "POST" {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            req.setValue(UUID().uuidString, forHTTPHeaderField: "Idempotency-Key")
-            req.httpBody = Data("{}".utf8)
+            req.setValue(key.uuidString, forHTTPHeaderField: "Idempotency-Key")
+            req.httpBody = try JSONSerialization.data(withJSONObject: body)
         }
         let (data, response) = try await URLSession.shared.data(for: req)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
