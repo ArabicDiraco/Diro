@@ -28,6 +28,20 @@ enum DiracoServices {
     /// Callback registered for this app at auth.diraco.com.
     static let authCallbackURL = URL(string: "diro://auth/callback")!
 
+    /// Diraco Pay backend for receiving money (`/api/v1/diro/accounts/…`), and your account reference there.
+    /// Nil keeps Receive money in the sandbox (sample pay link, "Simulate a payment").
+    static let diroAccountBaseURL: URL? = nil
+    static let diroAccountReference: String? = nil
+    /// "test" until DIRO is approved for live payments.
+    static let diroMode = "test"
+
+    /// A short-lived Diraco Pay token for the signed-in person, from the app's own server (the sign-in broker),
+    /// which makes it with the service key (`POST /api/v1/diraco-pay/session`). The key never ships in the app.
+    /// Nil until the broker offers it.
+    static func diroAccessToken() async -> String? {
+        nil
+    }
+
     // MARK: Clients
 
     static let api: DiracoAPIClient? = apiBaseURL.map { DiracoAPIClient(baseURL: $0) }
@@ -36,22 +50,47 @@ enum DiracoServices {
 
     // MARK: Links that open the app
 
-    /// The payment link in an address that opened the app, or nil:
-    /// - `https://diro.diraco.com/l/{code}` (universal link; old `https://pay.diraco.com/l/{code}` links too),
-    /// - `diro://l/{code}` ("Open in the app" on the checkout).
-    /// Only the code is kept; the checkout address is rebuilt from `checkoutBaseURL`, so a link can't send
-    /// people to another site. `diro://auth/…` is the sign-in callback and is not a payment link.
-    static func paymentLink(from url: URL) -> PaymentLink? {
+    /// The Diro checkout page for an address that opened the app, or nil when it isn't one:
+    /// - `/l/{code}`: a Diraco Pay payment link or QR code (also the old `https://pay.diraco.com/l/{code}`),
+    /// - `/t/{token}`: someone's personal pay link (20 lowercase letters and digits), with an optional `?amount=`,
+    /// - `/r/{id}`: a payment request (`req_…` or `plink_…`),
+    /// on the Diro or Pay site as a universal link, or as `diro://l/…`, `diro://t/…`, `diro://r/…`.
+    /// Only the checked code, token or ID is kept, and the address is rebuilt on `checkoutBaseURL`, so a link can't
+    /// send people to another site. `diro://auth/…` is the sign-in callback and is not a payment.
+    static func checkoutURL(forIncoming url: URL) -> URL? {
+        let kind: String
+        let value: String
         switch url.scheme?.lowercased() {
         case "diro":
-            guard url.host?.lowercased() == "l" else { return nil }
-            let parts = url.path.split(separator: "/")
-            guard parts.count == 1 else { return nil }
-            return PaymentLink(String(parts[0]))
+            let parts = url.path.split(separator: "/").map(String.init)
+            guard let host = url.host?.lowercased(), parts.count == 1 else { return nil }
+            kind = host
+            value = parts[0]
         case "https":
             let hosts = [checkoutBaseURL.host, pay.siteURL.host].compactMap { $0?.lowercased() }
             guard let host = url.host?.lowercased(), hosts.contains(host) else { return nil }
-            return PaymentLink(url: url)
+            let parts = url.path.split(separator: "/").map(String.init)
+            guard parts.count == 2 else { return nil }
+            kind = parts[0]
+            value = parts[1]
+        default:
+            return nil
+        }
+        switch kind {
+        case "l":
+            guard let link = PaymentLink(value) else { return nil }
+            return pay.checkoutURL(for: link)
+        case "t":
+            guard value.range(of: "^[0-9a-z]{20}$", options: .regularExpression) != nil else { return nil }
+            var c = URLComponents(url: checkoutBaseURL.appendingPathComponent("t").appendingPathComponent(value), resolvingAgainstBaseURL: false)
+            let amount = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "amount" }?.value ?? ""
+            if amount.range(of: #"^\d{1,6}(\.\d{1,2})?$"#, options: .regularExpression) != nil {
+                c?.queryItems = [URLQueryItem(name: "amount", value: amount)]
+            }
+            return c?.url
+        case "r":
+            guard value.range(of: "^(req|plink)_[A-Za-z0-9]{8,64}$", options: .regularExpression) != nil else { return nil }
+            return checkoutBaseURL.appendingPathComponent("r").appendingPathComponent(value)
         default:
             return nil
         }

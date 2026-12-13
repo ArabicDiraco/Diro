@@ -202,6 +202,9 @@ final class AccountViewController: AccountScreen {
         ], spacing: 12), padding: 20, color: Bank.blueSoft, radius: 20)
 
         let manage = SoftGroup([
+            AccountRow(icon: "arrow.down.left", title: "Receive money", detail: "Your pay link and QR code") { [weak self] in
+                self?.navigationController?.pushViewController(ReceiveViewController(), animated: true)
+            },
             AccountRow(icon: "icon-list", title: "Account details", detail: "IBAN, account number and bank") { [weak self] in
                 guard let self = self else { return }
                 self.navigationController?.pushViewController(AccountDetailsViewController(holder: self.holder), animated: true)

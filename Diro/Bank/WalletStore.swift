@@ -10,7 +10,7 @@ final class WalletStore {
     static let didChange = Notification.Name("WalletStoreDidChange")
 
     struct Transaction: Identifiable, Equatable {
-        enum Kind { case topUp, payment, withdrawal, transfer }
+        enum Kind { case topUp, payment, withdrawal, transfer, received }
         let id = UUID()
         let title: String
         let detail: String
@@ -158,6 +158,10 @@ final class WalletStore {
     private(set) var cards: [Card]
     private(set) var savings: [SavingsGoal]
     private(set) var contacts: [Contact]
+    /// The secret part of your personal pay link, `https://<diro>/t/{token}` (see `DiroAccountService`).
+    private(set) var payToken = DiroAccountService.sampleToken()
+    /// Backend payment IDs already in `transactions`.
+    private var remoteIDs = Set<String>()
     /// Sample loyalty points and the member number they belong to.
     let points = 1_250
     let pointsNumber = "DRP0 0042 9735 8"
@@ -273,6 +277,29 @@ final class WalletStore {
         return transactions.filter { calendar.isDate($0.date, equalTo: month, toGranularity: .month) }
     }
 
+    func setPayToken(_ token: String) {
+        guard token != payToken else { return }
+        payToken = token
+        NotificationCenter.default.post(name: Self.didChange, object: self)
+    }
+
+    /// Someone paid your pay link: adds it to the balance and Activity. Nil when that payment is already there.
+    @discardableResult
+    func received(_ amount: Decimal, from payer: String, note: String, date: Date, remoteID: String) -> Transaction? {
+        guard amount > 0, !remoteIDs.contains(remoteID) else { return nil }
+        remoteIDs.insert(remoteID)
+        balance += amount
+        let detail = note.isEmpty || note == "Pay link" ? "Paid your pay link" : note
+        let t = Transaction(title: "From \(payer)", detail: detail, amount: amount, date: date, kind: .received)
+        let i = transactions.firstIndex(where: { $0.date < date }) ?? transactions.count
+        transactions.insert(t, at: i)
+        NotificationCenter.default.post(name: Self.didChange, object: self)
+        return t
+    }
+
+    /// Money that came in through your pay link, newest first.
+    var receivedPayments: [Transaction] { transactions.filter { $0.kind == .received } }
+
     /// Payments to contacts, newest first.
     var transfers: [Transaction] { transactions.filter { $0.kind == .transfer } }
 
@@ -298,6 +325,17 @@ final class WalletStore {
         f.locale = Locale(identifier: "en_US")
         return f
     }()
+
+    /// "12.50": dot, no grouping, for addresses.
+    func plainAmount(_ value: Decimal) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        f.usesGroupingSeparator = false
+        f.minimumFractionDigits = 2
+        f.maximumFractionDigits = 2
+        f.locale = Locale(identifier: "en_US_POSIX")
+        return f.string(from: value as NSDecimalNumber) ?? "\(value)"
+    }
 
     /// "250.00"
     func amount(_ value: Decimal) -> String {

@@ -156,6 +156,9 @@ final class HomeViewController: UIViewController {
         more.showsMenuAsPrimaryAction = true
         more.menu = UIMenu(children: [
             UIAction(title: "Send money", image: Bank.symbol("paperplane", 15)) { [weak self] _ in self?.sendMoney() },
+            UIAction(title: "Receive money", image: Bank.symbol("arrow.down.left", 15)) { [weak self] _ in
+                self?.navigationController?.pushViewController(ReceiveViewController(), animated: true)
+            },
             UIAction(title: "Pay a link", image: Bank.symbol("qrcode.viewfinder", 15)) { [weak self] _ in self?.payLinkTapped() },
             UIAction(title: "Account details", image: Bank.symbol("building.columns", 15)) { [weak self] _ in self?.openAccount() },
             UIAction(title: "Card details", image: Bank.symbol("creditcard", 15)) { [weak self] _ in self?.cardDetails() },

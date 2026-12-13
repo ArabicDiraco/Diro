@@ -1,6 +1,6 @@
 import UIKit
 
-/// The Payments tab: Send money and Pay a link, your contacts in a row, and your last payments to them.
+/// The Payments tab: Send, Receive (your pay link) and Pay a link, your contacts in a row, and your last payments to them.
 /// Sandbox only: sending lowers the sample balance; no money moves.
 final class PaymentsViewController: UIViewController {
     private let store = WalletStore.shared
@@ -19,13 +19,16 @@ final class PaymentsViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = Bank.page
 
-        let send = ActionTile(icon: "paperplane", title: "Send money", detail: "To a contact or an IBAN") { [weak self] in
+        let send = ActionTile(icon: "paperplane", title: "Send", detail: "To a contact") { [weak self] in
             self?.sendMoney(to: nil)
         }
-        let pay = ActionTile(icon: "qrcode.viewfinder", title: "Pay a link", detail: "Scan or paste a Diro link") { [weak self] in
+        let receive = ActionTile(icon: "arrow.down.left", title: "Receive", detail: "Your pay link") { [weak self] in
+            self?.navigationController?.pushViewController(ReceiveViewController(), animated: true)
+        }
+        let pay = ActionTile(icon: "qrcode.viewfinder", title: "Pay a link", detail: "Scan or paste") { [weak self] in
             self?.payLink()
         }
-        let tiles = Bank.hstack([send, pay], spacing: 12, alignment: .fill)
+        let tiles = Bank.hstack([send, receive, pay], spacing: 10, alignment: .fill)
         tiles.distribution = .fillEqually
 
         let contactsScroll = UIScrollView()

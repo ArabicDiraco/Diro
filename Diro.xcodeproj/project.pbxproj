@@ -33,6 +33,8 @@
 		D10000000000000000000B56 /* SendMoneyViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F56 /* SendMoneyViewController.swift */; };
 		D10000000000000000000B57 /* ContactsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F57 /* ContactsViewController.swift */; };
 		D10000000000000000000B58 /* AccountViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F58 /* AccountViewController.swift */; };
+		D10000000000000000000B59 /* ReceiveViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F59 /* ReceiveViewController.swift */; };
+		D10000000000000000000B60 /* DiroAccountService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F60 /* DiroAccountService.swift */; };
 		D10000000000000000000B41 /* WalletStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F41 /* WalletStore.swift */; };
 		D10000000000000000000B42 /* PaymentCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F42 /* PaymentCardView.swift */; };
 		D10000000000000000000B43 /* TransactionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F43 /* TransactionRow.swift */; };
@@ -78,6 +80,8 @@
 		D10000000000000000000F56 /* SendMoneyViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendMoneyViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F57 /* ContactsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F58 /* AccountViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F59 /* ReceiveViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiveViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F60 /* DiroAccountService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiroAccountService.swift; sourceTree = "<group>"; };
 		D10000000000000000000F41 /* WalletStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletStore.swift; sourceTree = "<group>"; };
 		D10000000000000000000F42 /* PaymentCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentCardView.swift; sourceTree = "<group>"; };
 		D10000000000000000000F43 /* TransactionRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionRow.swift; sourceTree = "<group>"; };
@@ -226,6 +230,8 @@
 				D10000000000000000000F56 /* SendMoneyViewController.swift */,
 				D10000000000000000000F57 /* ContactsViewController.swift */,
 				D10000000000000000000F58 /* AccountViewController.swift */,
+				D10000000000000000000F59 /* ReceiveViewController.swift */,
+				D10000000000000000000F60 /* DiroAccountService.swift */,
 				D10000000000000000000F41 /* WalletStore.swift */,
 				D10000000000000000000F42 /* PaymentCardView.swift */,
 				D10000000000000000000F43 /* TransactionRow.swift */,
@@ -363,6 +369,8 @@
 				D10000000000000000000B56 /* SendMoneyViewController.swift in Sources */,
 				D10000000000000000000B57 /* ContactsViewController.swift in Sources */,
 				D10000000000000000000B58 /* AccountViewController.swift in Sources */,
+				D10000000000000000000B59 /* ReceiveViewController.swift in Sources */,
+				D10000000000000000000B60 /* DiroAccountService.swift in Sources */,
 				D10000000000000000000B41 /* WalletStore.swift in Sources */,
 				D10000000000000000000B42 /* PaymentCardView.swift in Sources */,
 				D10000000000000000000B43 /* TransactionRow.swift in Sources */,

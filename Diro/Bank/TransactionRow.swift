@@ -20,6 +20,7 @@ final class TransactionRow: UIView {
         case .payment: icon = "bag"
         case .withdrawal: icon = "arrow.up.right"
         case .transfer: icon = "paperplane"
+        case .received: icon = "arrow.down.left"
         }
         let badge = UIView()
         badge.backgroundColor = incoming ? Bank.greenSoft : Bank.blueSoft

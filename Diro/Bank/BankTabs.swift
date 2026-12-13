@@ -31,6 +31,18 @@ final class BankTabBarController: UITabBarController {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        // Money that comes in through the pay link: a banner on top of whatever is open.
+        NotificationCenter.default.addObserver(self, selector: #selector(moneyReceived(_:)), name: DiroAccountService.didReceive, object: nil)
+        DiroAccountService.shared.startWatching()
+    }
+
+    @objc private func moneyReceived(_ note: Notification) {
+        guard let t = note.userInfo?["transaction"] as? WalletStore.Transaction else { return }
+        ReceivedBanner.show(t, in: view)
+    }
+
     private func nav(_ root: UIViewController) -> UINavigationController {
         let n = UINavigationController(rootViewController: root)
         n.navigationBar.tintColor = Bank.ink

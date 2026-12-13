@@ -31,8 +31,8 @@ Diro.xcodeproj               The Xcode project
 
 Every screen of the app, in order: onboarding (3 pages), sign in (2 steps), Home, Pay a link,
 Add money, Confirm, Activity, Cards, Choose your card, Profile, Look ahead, Payments, Contacts,
-Send money, Confirm payment, Your account, Account details, Statements, Linked accounts and
-Limits. Each one is also in
+Send money, Confirm payment, Your account, Account details, Statements, Linked accounts,
+Limits and Receive money. Each one is also in
 `docs/screens/` as its own picture. These are HTML mock-ups with the same sizes, fonts and
 colours, not simulator screenshots; the striped blue on the onboarding pages stands in for the
 background video.
@@ -137,9 +137,24 @@ After sign-in the app opens five tabs, Home, Payments, Activity, Cards and Profi
   (no artwork files). The info button explains the filters. The sample wallet has no planned
   payments, so it says how far ahead you can look and that nothing is planned until then.
   Cards and transactions are not on Home: they have their own tabs, Cards and Activity.
-- **Payments** (`PaymentsViewController`, second tab, `docs/screens/15-payments.png`): *Send money*
-  and *Pay a link* tiles, your contacts in a row (tap one to pay them, *Add* for a new contact,
+- **Payments** (`PaymentsViewController`, second tab, `docs/screens/15-payments.png`): *Send*,
+  *Receive* and *Pay a link* tiles, your contacts in a row (tap one to pay them, *Add* for a new contact,
   *See all* for the list) and your last payments to contacts.
+- **Receive money** (`ReceiveViewController`, `docs/screens/24-receive-money.png`; from Payments, the
+  Home ••• menu and Your account): your personal pay link on the Diro site, `https://<diro>/t/{token}`,
+  as a QR code made on the phone, with *Copy link* and *Share*; *Ask for an amount* shares the same
+  link with `?amount=` so the Diro page fills it in; *Received* lists what came in; *Make a new
+  address* gives the link a new secret token (the old one stops working).
+  Whoever has the link pays on the Diro site (card, Wero, bank), with no account. The payment is made
+  on your Diraco Pay account; the app checks for it every 20 seconds while open
+  (`DiroAccountService`), adds it to the balance and Activity as "From …", and shows a green banner
+  ("AED 40.00 received from Omar").
+  Backend calls: `GET`/`POST /api/v1/diro/accounts/{reference}/pay-link` and
+  `GET …/transactions` on the Diraco Pay backend. They need a short-lived token for the signed-in
+  person, made with the Diraco Pay service key (`POST /api/v1/diraco-pay/session`), so the app's own
+  server (the sign-in broker) must do that and give the token to `DiracoServices.diroAccessToken()`;
+  the key never ships in the app. Until `diroAccountBaseURL` and `diroAccountReference` are set in
+  `DiracoServices.swift`, it is sandbox: a sample token and *Simulate a payment*.
 - **Contacts** (`ContactsViewController`, `docs/screens/16-contacts.png`): search by name or IBAN,
   each contact with initials, name and masked IBAN; tap to send money, + to add one (name and IBAN,
   roughly checked; only the last four digits are kept on screen).
@@ -216,7 +231,8 @@ this app.
 
 ### Links open in the app
 
-When Diro is installed, tapping a payment link anywhere (Messages, Mail, WhatsApp, a website)
+When Diro is installed, tapping a payment link (`/l/{code}`), someone's pay link (`/t/{token}`) or
+a payment request (`/r/{id}`) anywhere (Messages, Mail, WhatsApp, a website)
 opens the app and shows the checkout for that link in the in-app sheet. Without the app the link
 opens the web checkout, as before.
 
