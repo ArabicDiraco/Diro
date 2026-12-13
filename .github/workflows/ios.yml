@@ -31,7 +31,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-          dotnet-quality: 'preview'
       - name: Build Diro for the simulator
         run: |
           set -o pipefail
@@ -44,6 +43,13 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tee build.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
+      - name: Show what failed
+        if: failure()
+        run: |
+          echo "::group::C# (NativeAOT) script"
+          awk '/Build C# \(NativeAOT\)/{p=1} p&&n<200{print;n++}' build.log || true
+          echo "::endgroup::"
+          grep -n -E "error( |:)|fatal" build.log | head -80 || true
       - name: Upload build log
         if: failure()
         uses: actions/upload-artifact@v4
