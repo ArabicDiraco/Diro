@@ -15,6 +15,7 @@
 		D10000000000000000000B10 /* DiracoAPI in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000000901 /* DiracoAPI */; };
 		D10000000000000000000B11 /* DiracoAuth in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000000902 /* DiracoAuth */; };
 		D10000000000000000000B12 /* DiracoPay in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000000903 /* DiracoPay */; };
+		D10000000000000000000B13 /* DiroBanking in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000000904 /* DiroBanking */; };
 		D10000000000000000000B20 /* OnboardingViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F20 /* OnboardingViewController.swift */; };
 		D10000000000000000000B21 /* BrandFonts.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F21 /* BrandFonts.swift */; };
 		D10000000000000000000B22 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F22 /* Assets.xcassets */; };
@@ -132,6 +133,7 @@
 				D10000000000000000000B10 /* DiracoAPI in Frameworks */,
 				D10000000000000000000B11 /* DiracoAuth in Frameworks */,
 				D10000000000000000000B12 /* DiracoPay in Frameworks */,
+				D10000000000000000000B13 /* DiroBanking in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -313,6 +315,7 @@
 				D10000000000000000000901 /* DiracoAPI */,
 				D10000000000000000000902 /* DiracoAuth */,
 				D10000000000000000000903 /* DiracoPay */,
+				D10000000000000000000904 /* DiroBanking */,
 			);
 			productName = Diro;
 			productReference = D10000000000000000000F09 /* Diro.app */;
@@ -620,6 +623,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = D10000000000000000000801 /* XCLocalSwiftPackageReference "Packages/DiracoKit" */;
 			productName = DiracoPay;
+		};
+		D10000000000000000000904 /* DiroBanking */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D10000000000000000000801 /* XCLocalSwiftPackageReference "Packages/DiracoKit" */;
+			productName = DiroBanking;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

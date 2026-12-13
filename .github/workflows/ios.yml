@@ -1,0 +1,52 @@
+name: iOS
+
+# Compiles and tests the app on a Mac, on every push and pull request.
+# No secrets are needed: the build is unsigned and the money is sandbox only.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package-tests:
+    name: DiracoKit tests
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: swift test
+        working-directory: Packages/DiracoKit
+        run: swift test --parallel
+
+  app-build:
+    name: App build (simulator)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          dotnet-quality: 'preview'
+      - name: Build Diro for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Diro.xcodeproj \
+            -target Diro \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -arch arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
