@@ -189,6 +189,15 @@ final class HomeViewController: UIViewController {
                 self?.navigationController?.pushViewController(ReceiveViewController(), animated: true)
             },
             UIAction(title: "Pay a link", image: Bank.symbol("qrcode.viewfinder", 15)) { [weak self] _ in self?.payLinkTapped() },
+            UIAction(title: "Request money", image: Bank.symbol("arrow.down.left", 15)) { [weak self] _ in
+                self?.navigationController?.pushViewController(PaymentRequestsViewController(), animated: true)
+            },
+            UIAction(title: "Exchange", image: Bank.symbol("chevron.up.chevron.down", 15)) { [weak self] _ in
+                self?.navigationController?.pushViewController(ExchangeViewController(), animated: true)
+            },
+            UIAction(title: "Send abroad", image: Bank.symbol("building.columns", 15)) { [weak self] _ in
+                self?.navigationController?.pushViewController(BeneficiariesViewController(), animated: true)
+            },
             UIAction(title: "Account details", image: Bank.symbol("building.columns", 15)) { [weak self] _ in self?.openAccount() },
             UIAction(title: "Card details", image: Bank.symbol("creditcard", 15)) { [weak self] _ in self?.cardDetails() },
             UIAction(title: "Get a new card", image: Bank.symbol("plus.rectangle.on.rectangle", 15)) { [weak self] _ in self?.newCard() },
@@ -327,7 +336,13 @@ final class HomeViewController: UIViewController {
         let help = optionRow("Help and support", icon: "icon-contacts") { [weak self] in
             self?.navigationController?.pushViewController(SupportViewController(), animated: true)
         }
-        return Bank.vstack([bankAccount, statements, lookAhead, notifications, security, help, account])
+        let currencies = optionRow("Accounts in other currencies", icon: "icon-cash") { [weak self] in
+            self?.navigationController?.pushViewController(CurrencyAccountsViewController(), animated: true)
+        }
+        let spending = optionRow("Spending", icon: "icon-activity") { [weak self] in
+            self?.navigationController?.pushViewController(SpendingViewController(), animated: true)
+        }
+        return Bank.vstack([bankAccount, currencies, spending, statements, lookAhead, notifications, security, help, account])
     }
 
     private func optionRow(_ title: String, icon: String, action: @escaping () -> Void) -> UIView {

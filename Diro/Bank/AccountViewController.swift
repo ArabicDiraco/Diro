@@ -42,6 +42,7 @@ class AccountScreen: UIViewController {
         ])
         NotificationCenter.default.addObserver(self, selector: #selector(storeChanged), name: WalletStore.didChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(storeChanged), name: ProfileStore.didChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(storeChanged), name: MoneyStore.didChange, object: nil)
         render()
     }
 

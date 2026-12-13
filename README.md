@@ -33,7 +33,9 @@ Every screen of the app, in order: onboarding (3 pages), sign in (2 steps), Home
 Add money, Confirm, Activity, Cards, Choose your card, Profile, Look ahead, Payments, Contacts,
 Send money, Confirm payment, Your account, Account details, Statements, Linked accounts,
 Limits, Receive money, then the Profile hub, Identity verification, Security, Transaction
-details, Card settings, Notifications, Help and support, Live chat and Report fraud. Each one is also in
+details, Card settings, Notifications, Help and support, Live chat, Report fraud, and the money screens: More ways
+to pay, Your accounts, Exchange, Beneficiaries, Send abroad, Scheduled payments, Direct debits, Requests, Spending and
+Virtual card. Each one is also in
 `docs/screens/` as its own picture. These are HTML mock-ups with the same sizes, fonts and
 colours, not simulator screenshots; the striped blue on the onboarding pages stands in for the
 background video.
@@ -223,6 +225,41 @@ After sign-in the app opens five tabs, Home, Payments, Activity, Cards and Profi
   all cards, sign out other devices, then a fraud report that goes first in the queue), *Live chat*,
   *Support tickets* (list and new ticket), *Make a complaint*, and frequent questions that open in place.
   Sandbox: chat answers are automatic and tickets stay on the phone; for real they go to Diraco Pay support.
+
+### Money: currencies, abroad, scheduled, direct debits, requests, spending, virtual cards
+
+![Money screens](docs/money-screens.png)
+
+From Payments (*More ways to pay*), the Home ••• menu and *More options*, Activity (*Spending*) and Cards:
+
+- **Your accounts** (`CurrencyAccountsViewController`): accounts in AED, EUR, USD and GBP with their balances, the
+  total in dirhams, and *Open an account* for the currencies you don't have yet (needs a verified identity). Each
+  account has its own IBAN with *Copy*, *Exchange* and its history.
+- **Exchange** (`ExchangeViewController`): sell one currency, get another. The rate is held for 30 seconds with a
+  countdown and refreshed when it runs out; no fee, a 0.5% margin in the rate. Sample rates (AED is pegged to USD at 3.6725).
+- **Beneficiaries** and **Send abroad** (`TransfersAbroadViewController`): people and companies in the UAE and abroad
+  (name, country, IBAN checked with its check digits, BIC/SWIFT, bank, currency). Each new one is screened against
+  sanctions lists ("Being checked", then "Checked" or "Needs review") and you can't send until it's cleared. Sending
+  needs a verified identity and the purpose of the payment, and shows what they receive, the rate, the fee, what you
+  pay and when it arrives.
+- **Scheduled and repeating payments** (`ScheduledPaymentsViewController`): once on a date, or every week, month or
+  year, until you cancel or for a number of payments; pause, resume, cancel. Not enough money: a notification and a
+  new try the next day.
+- **Direct debits** (`DirectDebitsViewController`): companies allowed to collect (last amount, next collection,
+  reference), a cap per company, *Cancel direct debit*, and *Block new direct debits*.
+- **Requests** (`PaymentRequestsViewController`): ask a contact or anyone for an amount; it's your pay link with the
+  amount filled in, shared from the phone. Requests sent to you: *Pay* or *Decline*. Remind, cancel.
+- **Spending** (`SpendingViewController`): this month, last month or the one before; the total and the difference
+  with the month before, then one bar per category (largest first). Tap a category for its payments.
+- **Virtual cards** (`VirtualCardsViewController`): up to 10, each with a name, *stays the same* or *single use*, and
+  a monthly limit; online only. Freeze or delete one without touching the others.
+
+Every confirm screen makes one idempotency key, so a double tap or a retry pays once. All of this is sandbox until
+Diraco Pay banking is connected (`bankingCustomerReference` in `DiracoServices.swift`); then accounts, exchange,
+beneficiaries and transfers abroad go to `/api/v1/banking` (`Bank/BankingAPI.swift`). Scheduled payments, direct
+debits and requests between users have no backend endpoints yet. What the backend and a licensed partner must do
+(KYC/AML, sanctions screening, monitoring, ledger, reconciliation, audit, card issuing, payment rails, licences):
+[`docs/BACKEND-AND-COMPLIANCE.md`](docs/BACKEND-AND-COMPLIANCE.md).
 
 Verification, security, notification and support data lives in `Bank/ProfileStore.swift` (sample data in
 memory; only the app lock and notification choices are saved on the phone).

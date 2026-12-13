@@ -36,6 +36,8 @@ final class BankTabBarController: UITabBarController {
         // Money that comes in through the pay link: a banner on top of whatever is open.
         NotificationCenter.default.addObserver(self, selector: #selector(moneyReceived(_:)), name: DiroAccountService.didReceive, object: nil)
         DiroAccountService.shared.startWatching()
+        MoneyStore.shared.runDueOrders()
+        Task { await MoneyStore.shared.refresh() }
     }
 
     @objc private func moneyReceived(_ note: Notification) {
@@ -73,6 +75,7 @@ final class ActivityViewController: UITableViewController {
         tableView.backgroundColor = Bank.page
         tableView.separatorStyle = .none   // soft grey groups, no grey lines
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "t")
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Spending", style: .plain, target: self, action: #selector(openSpending))
         tableView.tableHeaderView = {
             let banner = SandboxBanner()
             let wrap = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 56))
@@ -131,6 +134,10 @@ final class ActivityViewController: UITableViewController {
         return cell
     }
 
+    @objc private func openSpending() {
+        navigationController?.pushViewController(SpendingViewController(), animated: true)
+    }
+
     /// The full receipt, with the PDF and Report this transaction.
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         let t = days[indexPath.section].items[indexPath.row]
@@ -156,7 +163,13 @@ final class CardsViewController: UIViewController {
         view.backgroundColor = Bank.page
         let newCard = BankButton("Get a new card", icon: "plus", size: 16)
         newCard.addTarget(self, action: #selector(getCard), for: .touchUpInside)
-        let content = Bank.vstack([SandboxBanner(), list, newCard], spacing: 20)
+        let virtual = BankButton("New virtual card", icon: "plus", style: .outline, size: 16)
+        virtual.addAction(UIAction { [weak self] _ in
+            self?.navigationController?.pushViewController(NewVirtualCardViewController(), animated: true)
+        }, for: .touchUpInside)
+        let content = Bank.vstack([SandboxBanner(), list, newCard, virtual], spacing: 12)
+        content.setCustomSpacing(20, after: content.arrangedSubviews[0])
+        content.setCustomSpacing(20, after: list)
         let scroll = UIScrollView()
         scroll.alwaysBounceVertical = true
         scroll.translatesAutoresizingMaskIntoConstraints = false

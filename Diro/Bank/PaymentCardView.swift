@@ -69,13 +69,14 @@ final class PaymentCardView: UIView {
 
     func update(_ card: WalletStore.Card) {
         let physical = card.kind == .physical
-        backgroundColor = physical ? UIColor(hex: 0xEEF1F5) : UIColor(hex: 0x0E2A3F)
+        // Physical light, digital navy, virtual Diraco blue.
+        backgroundColor = physical ? UIColor(hex: 0xEEF1F5) : card.isVirtual ? Bank.blue : UIColor(hex: 0x0E2A3F)
         let ink: UIColor = physical ? Bank.text : .white
         wordmark.image = UIImage(named: physical ? "DiracoLogo" : "DiracoLogoNegative")
         lockBadge.tintColor = ink
         lockBadge.isHidden = !card.isLocked
 
-        let kind = card.kind == .physical ? "PHYSICAL" : "DIGITAL"
+        let kind = card.kind == .physical ? "PHYSICAL" : card.singleUse ? "SINGLE USE" : card.isVirtual ? "VIRTUAL" : "DIGITAL"
         kindLabel.attributedText = NSAttributedString(string: kind, attributes: [
             .font: Bank.font(.heavy, 12), .foregroundColor: ink.withAlphaComponent(0.55), .kern: 1.0,
         ])

@@ -49,6 +49,8 @@ final class PaymentsViewController: UIViewController {
         add(tiles, 32)
         add(sectionHeader("Contacts", action: "See all", #selector(allContacts)), 12)
         add(contactsBleed, 32)
+        add(Bank.label("More ways to pay", .bold, 20, color: Bank.text, style: .title3), 12)
+        add(moreWays(), 32)
         add(sectionHeader("Recent payments", action: "All activity", #selector(allActivity)), 4)
         add(recentList, 0)
 
@@ -138,6 +140,34 @@ final class PaymentsViewController: UIViewController {
         let contacts = ContactsViewController()
         contacts.opensAddForm = true
         navigationController?.pushViewController(contacts, animated: true)
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        MoneyStore.shared.runDueOrders()
+    }
+
+    /// Request money, transfers abroad, exchange, scheduled and repeating payments, direct debits.
+    private func moreWays() -> UIView {
+        let push: (@escaping () -> UIViewController) -> () -> Void = { make in
+            { [weak self] in self?.navigationController?.pushViewController(make(), animated: true) }
+        }
+        let money = MoneyStore.shared
+        let waiting = money.requests.filter { $0.status == .waiting }.count
+        let repeating = money.orders.count
+        let debits = money.directDebits.filter(\.isActive).count
+        return SoftGroup([
+            AccountRow(icon: "arrow.down.left", title: "Request money", detail: waiting == 0 ? "Send someone a link to pay you" : "\(waiting) waiting",
+                       onTap: push { PaymentRequestsViewController() }),
+            AccountRow(icon: "icon-bank", title: "Send abroad", detail: "Bank transfers to \(money.beneficiaries.count) beneficiaries",
+                       onTap: push { BeneficiariesViewController() }),
+            AccountRow(icon: "chevron.up.chevron.down", title: "Exchange", detail: "AED, EUR, USD and GBP",
+                       onTap: push { ExchangeViewController() }),
+            AccountRow(icon: "icon-calendar", title: "Scheduled and repeating", detail: repeating == 0 ? "Pay on a date, or every month" : "\(repeating) set up",
+                       onTap: push { ScheduledPaymentsViewController() }),
+            AccountRow(icon: "icon-doc", title: "Direct debits", detail: "\(debits) companies can collect",
+                       onTap: push { DirectDebitsViewController() }),
+        ])
     }
 
     @objc private func allActivity() {

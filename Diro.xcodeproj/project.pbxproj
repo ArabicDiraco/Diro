@@ -32,6 +32,15 @@
 		D10000000000000000000B55 /* PaymentsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F55 /* PaymentsViewController.swift */; };
 		D10000000000000000000B56 /* SendMoneyViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F56 /* SendMoneyViewController.swift */; };
 		D10000000000000000000B57 /* ContactsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F57 /* ContactsViewController.swift */; };
+		D10000000000000000000B77 /* VirtualCardsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F77 /* VirtualCardsViewController.swift */; };
+		D10000000000000000000B76 /* SpendingViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F76 /* SpendingViewController.swift */; };
+		D10000000000000000000B75 /* PaymentRequestsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F75 /* PaymentRequestsViewController.swift */; };
+		D10000000000000000000B74 /* ScheduledPaymentsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F74 /* ScheduledPaymentsViewController.swift */; };
+		D10000000000000000000B73 /* TransfersAbroadViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F73 /* TransfersAbroadViewController.swift */; };
+		D10000000000000000000B72 /* CurrencyAccountsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F72 /* CurrencyAccountsViewController.swift */; };
+		D10000000000000000000B71 /* MoneyUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F71 /* MoneyUI.swift */; };
+		D10000000000000000000B70 /* MoneyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F70 /* MoneyStore.swift */; };
+		D10000000000000000000B69 /* BankingAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F69 /* BankingAPI.swift */; };
 		D10000000000000000000B67 /* VerificationViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F67 /* VerificationViewController.swift */; };
 		D10000000000000000000B66 /* NotificationsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F66 /* NotificationsViewController.swift */; };
 		D10000000000000000000B65 /* CardSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F65 /* CardSettingsViewController.swift */; };
@@ -86,6 +95,15 @@
 		D10000000000000000000F55 /* PaymentsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentsViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F56 /* SendMoneyViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendMoneyViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F57 /* ContactsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F77 /* VirtualCardsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VirtualCardsViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F76 /* SpendingViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpendingViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F75 /* PaymentRequestsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentRequestsViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F74 /* ScheduledPaymentsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduledPaymentsViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F73 /* TransfersAbroadViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransfersAbroadViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F72 /* CurrencyAccountsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyAccountsViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F71 /* MoneyUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyUI.swift; sourceTree = "<group>"; };
+		D10000000000000000000F70 /* MoneyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyStore.swift; sourceTree = "<group>"; };
+		D10000000000000000000F69 /* BankingAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankingAPI.swift; sourceTree = "<group>"; };
 		D10000000000000000000F67 /* VerificationViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerificationViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F66 /* NotificationsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F65 /* CardSettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardSettingsViewController.swift; sourceTree = "<group>"; };
@@ -243,6 +261,15 @@
 				D10000000000000000000F55 /* PaymentsViewController.swift */,
 				D10000000000000000000F56 /* SendMoneyViewController.swift */,
 				D10000000000000000000F57 /* ContactsViewController.swift */,
+				D10000000000000000000F77 /* VirtualCardsViewController.swift */,
+				D10000000000000000000F76 /* SpendingViewController.swift */,
+				D10000000000000000000F75 /* PaymentRequestsViewController.swift */,
+				D10000000000000000000F74 /* ScheduledPaymentsViewController.swift */,
+				D10000000000000000000F73 /* TransfersAbroadViewController.swift */,
+				D10000000000000000000F72 /* CurrencyAccountsViewController.swift */,
+				D10000000000000000000F71 /* MoneyUI.swift */,
+				D10000000000000000000F70 /* MoneyStore.swift */,
+				D10000000000000000000F69 /* BankingAPI.swift */,
 				D10000000000000000000F67 /* VerificationViewController.swift */,
 				D10000000000000000000F66 /* NotificationsViewController.swift */,
 				D10000000000000000000F65 /* CardSettingsViewController.swift */,
@@ -389,6 +416,15 @@
 				D10000000000000000000B55 /* PaymentsViewController.swift in Sources */,
 				D10000000000000000000B56 /* SendMoneyViewController.swift in Sources */,
 				D10000000000000000000B57 /* ContactsViewController.swift in Sources */,
+				D10000000000000000000B77 /* VirtualCardsViewController.swift in Sources */,
+				D10000000000000000000B76 /* SpendingViewController.swift in Sources */,
+				D10000000000000000000B75 /* PaymentRequestsViewController.swift in Sources */,
+				D10000000000000000000B74 /* ScheduledPaymentsViewController.swift in Sources */,
+				D10000000000000000000B73 /* TransfersAbroadViewController.swift in Sources */,
+				D10000000000000000000B72 /* CurrencyAccountsViewController.swift in Sources */,
+				D10000000000000000000B71 /* MoneyUI.swift in Sources */,
+				D10000000000000000000B70 /* MoneyStore.swift in Sources */,
+				D10000000000000000000B69 /* BankingAPI.swift in Sources */,
 				D10000000000000000000B67 /* VerificationViewController.swift in Sources */,
 				D10000000000000000000B66 /* NotificationsViewController.swift in Sources */,
 				D10000000000000000000B65 /* CardSettingsViewController.swift in Sources */,

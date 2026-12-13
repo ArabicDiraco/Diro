@@ -32,6 +32,9 @@ enum DiracoServices {
     /// Nil keeps Receive money in the sandbox (sample pay link, "Simulate a payment").
     static let diroAccountBaseURL: URL? = nil
     static let diroAccountReference: String? = nil
+    /// Your customer reference in Diraco Pay banking (`/api/v1/banking/customers/{ref}`), on the same backend.
+    /// Nil keeps accounts, exchange, beneficiaries, transfers abroad and virtual cards in the sandbox.
+    static let bankingCustomerReference: String? = nil
     /// "test" until DIRO is approved for live payments.
     static let diroMode = "test"
 

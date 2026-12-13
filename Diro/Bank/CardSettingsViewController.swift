@@ -64,6 +64,17 @@ final class CardSettingsViewController: AccountScreen {
         let pinDetail = card.pinChanged.map { "Changed \(DateFormatter.localizedString(from: $0, dateStyle: .medium, timeStyle: .none))" }
             ?? "Choose a new 4-digit PIN"
         add(caption("MANAGE"), 8)
+        if card.isVirtual {
+            // Virtual cards have no PIN and nothing to replace: delete one and make another.
+            let limit = card.monthlyLimit.map { "\(store.currency) \(store.amount($0)) a month" } ?? "No limit of its own"
+            add(SoftGroup([
+                AccountRow(icon: "icon-sandbox", title: "Spending limit", detail: limit, chevron: false),
+                AccountRow(icon: "icon-close", title: "Delete card", detail: "The number stops working for good") { [weak self] in
+                    self?.delete(card)
+                },
+            ]), 0)
+            return
+        }
         add(SoftGroup([
             AccountRow(icon: "lock", title: "Change PIN", detail: pinDetail) { [weak self] in
                 AppLock.confirm("Change your card PIN") {
@@ -77,6 +88,19 @@ final class CardSettingsViewController: AccountScreen {
                 self?.replace(card)
             },
         ]), 0)
+    }
+
+    private func delete(_ card: WalletStore.Card) {
+        let a = UIAlertController(title: "Delete \(card.name)?",
+                                  message: "Shops that saved this number can't charge it any more. Subscriptions on it will fail.",
+                                  preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "Keep", style: .cancel))
+        a.addAction(UIAlertAction(title: "Delete", style: .destructive) { [weak self] _ in
+            WalletStore.shared.deleteCard(card.id)
+            ProfileStore.shared.add(.card, "Virtual card deleted", "\(card.name) •••• \(card.last4) no longer works.")
+            self?.navigationController?.popViewController(animated: true)
+        })
+        present(a, animated: true)
     }
 
     // MARK: Card details

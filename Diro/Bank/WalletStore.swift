@@ -17,13 +17,49 @@ final class WalletStore {
         let amount: Decimal      // positive in, negative out
         let date: Date
         let kind: Kind
+        /// For Spending. Nil: worked out from the kind (transfers, cash, money in).
+        var category: Category? = nil
         /// Shown on the receipt, for support: "DRO-7K2M9QXA".
         let reference: String = Transaction.newReference()
+
+        var spendingCategory: Category {
+            if let category = category { return category }
+            switch kind {
+            case .transfer: return .transfers
+            case .withdrawal: return .cash
+            case .topUp, .received: return .moneyIn
+            case .payment: return .shopping
+            }
+        }
 
         static func newReference() -> String {
             let chars = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
             return "DRO-" + String((0..<8).map { _ in chars.randomElement() ?? "X" })
         }
+    }
+
+    /// What money was spent on, for Spending.
+    enum Category: String, CaseIterable {
+        case groceries = "Groceries", dining = "Eating out", transport = "Transport", shopping = "Shopping"
+        case bills = "Bills", entertainment = "Fun", transfers = "Transfers", cash = "Cash and withdrawals"
+        case exchange = "Exchange", moneyIn = "Money in"
+
+        var icon: String {
+            switch self {
+            case .groceries: return "bag"
+            case .dining: return "icon-family"
+            case .transport: return "arrow.right"
+            case .shopping: return "bag"
+            case .bills: return "icon-doc"
+            case .entertainment: return "icon-invest"
+            case .transfers: return "paperplane"
+            case .cash: return "banknote"
+            case .exchange: return "chevron.up.chevron.down"
+            case .moneyIn: return "arrow.down.left"
+            }
+        }
+        /// Counted in Spending (money that left, not money moved between your own accounts).
+        var isSpending: Bool { self != .moneyIn && self != .exchange }
     }
 
     /// A transaction someone reported: why, and how far the case is.
@@ -57,6 +93,10 @@ final class WalletStore {
         var allowsContactless = true
         var allowsCashWithdrawals = true
         var pinChanged: Date? = nil
+        /// Virtual: made in the app, for online payments; can be deleted. Single use: a new number after each payment.
+        var isVirtual = false
+        var singleUse = false
+        var monthlyLimit: Decimal? = nil
     }
 
     enum PaymentMethod: String, CaseIterable {
@@ -207,7 +247,18 @@ final class WalletStore {
             Transaction(title: "Al Noor Market", detail: "Digital card •••• 4487", amount: -86.50, date: now.addingTimeInterval(-day), kind: .payment),
             Transaction(title: "Payment link DEMO42", detail: "Diro checkout", amount: -120, date: now.addingTimeInterval(-day - 5 * 3600), kind: .payment),
             Transaction(title: "Withdrawal", detail: "To bank •••• 5678", amount: -43.50, date: now.addingTimeInterval(-3 * day), kind: .withdrawal),
+            Transaction(title: "Green Basket Supermarket", detail: "Physical card •••• 9021", amount: -214.30, date: now.addingTimeInterval(-4 * day), kind: .payment, category: .groceries),
+            Transaction(title: "City taxi", detail: "Digital card •••• 4487", amount: -38, date: now.addingTimeInterval(-5 * day), kind: .payment, category: .transport),
+            Transaction(title: "Electricity and water", detail: "Direct debit · City Utilities", amount: -412.75, date: now.addingTimeInterval(-7 * day), kind: .payment, category: .bills),
+            Transaction(title: "Cinema", detail: "Digital card •••• 4487", amount: -90, date: now.addingTimeInterval(-8 * day), kind: .payment, category: .entertainment),
+            Transaction(title: "Harbour Café", detail: "Physical card •••• 9021", amount: -64, date: now.addingTimeInterval(-10 * day), kind: .payment, category: .dining),
+            Transaction(title: "Green Basket Supermarket", detail: "Physical card •••• 9021", amount: -188.40, date: now.addingTimeInterval(-34 * day), kind: .payment, category: .groceries),
+            Transaction(title: "Electricity and water", detail: "Direct debit · City Utilities", amount: -398.10, date: now.addingTimeInterval(-37 * day), kind: .payment, category: .bills),
+            Transaction(title: "Metro card top up", detail: "Digital card •••• 4487", amount: -100, date: now.addingTimeInterval(-40 * day), kind: .payment, category: .transport),
+            Transaction(title: "Harbour Café", detail: "Physical card •••• 9021", amount: -142, date: now.addingTimeInterval(-45 * day), kind: .payment, category: .dining),
         ]
+        transactions[1].category = .dining
+        transactions[2].category = .groceries
         balance = 250
         cards = [
             Card(name: "Digital card", last4: "4487", kind: .digital, isLocked: false),
@@ -382,6 +433,37 @@ final class WalletStore {
         disputes[transactionID] = Dispute(reason: reason, note: note, opened: Date(),
                                           caseNumber: "CASE-\(Int.random(in: 100_000...999_999))", stage: 1)
         NotificationCenter.default.post(name: Self.didChange, object: self)
+    }
+
+    /// Sandbox: a virtual card for online payments, active at once (on the backend: `POST …/cards` with form virtual).
+    @discardableResult
+    func addVirtualCard(name: String, singleUse: Bool, monthlyLimit: Decimal?) -> Card {
+        var card = Card(name: name, last4: String(format: "%04d", Int.random(in: 0...9999)), kind: .digital, isLocked: false)
+        card.isVirtual = true
+        card.singleUse = singleUse
+        card.monthlyLimit = monthlyLimit
+        card.allowsContactless = false
+        card.allowsCashWithdrawals = false
+        cards.append(card)
+        NotificationCenter.default.post(name: Self.didChange, object: self)
+        return card
+    }
+
+    /// Deletes a virtual card for good; its number stops working.
+    func deleteCard(_ cardID: UUID) {
+        cards.removeAll { $0.id == cardID && $0.isVirtual }
+        NotificationCenter.default.post(name: Self.didChange, object: self)
+    }
+
+    /// Sandbox posting for the money screens (exchange, transfers abroad, scheduled payments, direct debits,
+    /// requests): changes the sample AED balance and adds a line to Activity. No money moves.
+    @discardableResult
+    func book(_ amount: Decimal, title: String, detail: String, kind: Transaction.Kind, category: Category? = nil) -> Transaction {
+        balance += amount
+        let t = Transaction(title: title, detail: detail, amount: amount, date: Date(), kind: kind, category: category)
+        transactions.insert(t, at: 0)
+        NotificationCenter.default.post(name: Self.didChange, object: self)
+        return t
     }
 
     func requestCard(_ kind: Card.Kind) {
