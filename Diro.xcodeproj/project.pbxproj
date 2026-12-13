@@ -32,6 +32,13 @@
 		D10000000000000000000B55 /* PaymentsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F55 /* PaymentsViewController.swift */; };
 		D10000000000000000000B56 /* SendMoneyViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F56 /* SendMoneyViewController.swift */; };
 		D10000000000000000000B57 /* ContactsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F57 /* ContactsViewController.swift */; };
+		D10000000000000000000B67 /* VerificationViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F67 /* VerificationViewController.swift */; };
+		D10000000000000000000B66 /* NotificationsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F66 /* NotificationsViewController.swift */; };
+		D10000000000000000000B65 /* CardSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F65 /* CardSettingsViewController.swift */; };
+		D10000000000000000000B64 /* SecurityViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F64 /* SecurityViewController.swift */; };
+		D10000000000000000000B63 /* SupportViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F63 /* SupportViewController.swift */; };
+		D10000000000000000000B62 /* TransactionDetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F62 /* TransactionDetailViewController.swift */; };
+		D10000000000000000000B61 /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F61 /* ProfileStore.swift */; };
 		D10000000000000000000B58 /* AccountViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F58 /* AccountViewController.swift */; };
 		D10000000000000000000B59 /* ReceiveViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F59 /* ReceiveViewController.swift */; };
 		D10000000000000000000B60 /* DiroAccountService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F60 /* DiroAccountService.swift */; };
@@ -79,6 +86,13 @@
 		D10000000000000000000F55 /* PaymentsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentsViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F56 /* SendMoneyViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendMoneyViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F57 /* ContactsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F67 /* VerificationViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerificationViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F66 /* NotificationsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F65 /* CardSettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardSettingsViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F64 /* SecurityViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecurityViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F63 /* SupportViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F62 /* TransactionDetailViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionDetailViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F61 /* ProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStore.swift; sourceTree = "<group>"; };
 		D10000000000000000000F58 /* AccountViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F59 /* ReceiveViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiveViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F60 /* DiroAccountService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiroAccountService.swift; sourceTree = "<group>"; };
@@ -229,6 +243,13 @@
 				D10000000000000000000F55 /* PaymentsViewController.swift */,
 				D10000000000000000000F56 /* SendMoneyViewController.swift */,
 				D10000000000000000000F57 /* ContactsViewController.swift */,
+				D10000000000000000000F67 /* VerificationViewController.swift */,
+				D10000000000000000000F66 /* NotificationsViewController.swift */,
+				D10000000000000000000F65 /* CardSettingsViewController.swift */,
+				D10000000000000000000F64 /* SecurityViewController.swift */,
+				D10000000000000000000F63 /* SupportViewController.swift */,
+				D10000000000000000000F62 /* TransactionDetailViewController.swift */,
+				D10000000000000000000F61 /* ProfileStore.swift */,
 				D10000000000000000000F58 /* AccountViewController.swift */,
 				D10000000000000000000F59 /* ReceiveViewController.swift */,
 				D10000000000000000000F60 /* DiroAccountService.swift */,
@@ -368,6 +389,13 @@
 				D10000000000000000000B55 /* PaymentsViewController.swift in Sources */,
 				D10000000000000000000B56 /* SendMoneyViewController.swift in Sources */,
 				D10000000000000000000B57 /* ContactsViewController.swift in Sources */,
+				D10000000000000000000B67 /* VerificationViewController.swift in Sources */,
+				D10000000000000000000B66 /* NotificationsViewController.swift in Sources */,
+				D10000000000000000000B65 /* CardSettingsViewController.swift in Sources */,
+				D10000000000000000000B64 /* SecurityViewController.swift in Sources */,
+				D10000000000000000000B63 /* SupportViewController.swift in Sources */,
+				D10000000000000000000B62 /* TransactionDetailViewController.swift in Sources */,
+				D10000000000000000000B61 /* ProfileStore.swift in Sources */,
 				D10000000000000000000B58 /* AccountViewController.swift in Sources */,
 				D10000000000000000000B59 /* ReceiveViewController.swift in Sources */,
 				D10000000000000000000B60 /* DiroAccountService.swift in Sources */,
@@ -451,7 +479,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = "$(SRCROOT)/Diro";
 				INFOPLIST_FILE = Diro/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Diro uses the camera to scan Diraco Pay QR codes.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Diro uses the camera to scan Diraco Pay QR codes and to photograph your ID for verification.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Diro uses Face ID to unlock the app and protect your card details.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -486,7 +515,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = "$(SRCROOT)/Diro";
 				INFOPLIST_FILE = Diro/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Diro uses the camera to scan Diraco Pay QR codes.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Diro uses the camera to scan Diraco Pay QR codes and to photograph your ID for verification.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Diro uses Face ID to unlock the app and protect your card details.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

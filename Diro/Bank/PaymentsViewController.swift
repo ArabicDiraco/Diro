@@ -102,7 +102,12 @@ final class PaymentsViewController: UIViewController {
             recentList.addArrangedSubview(empty)
         }
         for t in recent {
-            recentList.addArrangedSubview(TransactionRow(t))
+            let row = TapRow(TransactionRow(t), padding: 0)
+            row.accessibilityLabel = "\(t.title), \(store.currency) \(store.amount(t.amount))"
+            row.addAction(UIAction { [weak self] _ in
+                self?.navigationController?.pushViewController(TransactionDetailViewController(t), animated: true)
+            }, for: .touchUpInside)
+            recentList.addArrangedSubview(row)
         }
     }
 

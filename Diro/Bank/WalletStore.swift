@@ -17,6 +17,30 @@ final class WalletStore {
         let amount: Decimal      // positive in, negative out
         let date: Date
         let kind: Kind
+        /// Shown on the receipt, for support: "DRO-7K2M9QXA".
+        let reference: String = Transaction.newReference()
+
+        static func newReference() -> String {
+            let chars = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+            return "DRO-" + String((0..<8).map { _ in chars.randomElement() ?? "X" })
+        }
+    }
+
+    /// A transaction someone reported: why, and how far the case is.
+    struct Dispute: Equatable {
+        enum Reason: String, CaseIterable {
+            case notRecognised = "I don't recognise it"
+            case wrongAmount = "The amount is wrong"
+            case notReceived = "I didn't get what I paid for"
+            case refund = "I was promised a refund"
+            case duplicate = "I was charged twice"
+        }
+        let reason: Reason
+        let note: String
+        let opened: Date
+        let caseNumber: String
+        /// 0 sent, 1 under review, 2 decided. Sandbox: stays "under review".
+        var stage: Int
     }
 
     struct Card: Identifiable, Equatable {
@@ -25,7 +49,14 @@ final class WalletStore {
         let name: String
         let last4: String
         let kind: Kind
+        /// Frozen: nothing can be paid with it until it is unfrozen.
         var isLocked: Bool
+        var expiry = "12/29"
+        var allowsOnline = true
+        var allowsInternational = false
+        var allowsContactless = true
+        var allowsCashWithdrawals = true
+        var pinChanged: Date? = nil
     }
 
     enum PaymentMethod: String, CaseIterable {
@@ -158,6 +189,7 @@ final class WalletStore {
     private(set) var cards: [Card]
     private(set) var savings: [SavingsGoal]
     private(set) var contacts: [Contact]
+    private(set) var disputes: [UUID: Dispute] = [:]
     /// The secret part of your personal pay link, `https://<diro>/t/{token}` (see `DiroAccountService`).
     private(set) var payToken = DiroAccountService.sampleToken()
     /// Backend payment IDs already in `transactions`.
@@ -207,6 +239,7 @@ final class WalletStore {
         balance += amount
         transactions.insert(Transaction(title: "Top up", detail: method.title, amount: amount, date: Date(), kind: .topUp), at: 0)
         NotificationCenter.default.post(name: Self.didChange, object: self)
+        ProfileStore.shared.add(.incoming, "\(currency) \(self.amount(amount)) added", "Top up by \(method.title) is in your balance.")
     }
 
     /// Sandbox withdrawal to the linked account.
@@ -215,6 +248,7 @@ final class WalletStore {
         balance -= amount
         transactions.insert(Transaction(title: "Withdrawal", detail: "To bank •••• 5678", amount: -amount, date: Date(), kind: .withdrawal), at: 0)
         NotificationCenter.default.post(name: Self.didChange, object: self)
+        ProfileStore.shared.add(.outgoing, "\(currency) \(self.amount(amount)) withdrawn", "To your bank account •••• 5678.")
     }
 
     /// Sandbox payment to a contact: lowers the sample balance and adds a line to Activity.
@@ -229,6 +263,7 @@ final class WalletStore {
             contacts.insert(contacts.remove(at: i), at: 0)   // most recent first
         }
         NotificationCenter.default.post(name: Self.didChange, object: self)
+        ProfileStore.shared.add(.outgoing, "\(currency) \(self.amount(amount)) to \(contact.name)", note.isEmpty ? "Sent from your Diro account." : note)
         return true
     }
 
@@ -306,6 +341,46 @@ final class WalletStore {
     func toggleLock(_ cardID: UUID) {
         guard let i = cards.firstIndex(where: { $0.id == cardID }) else { return }
         cards[i].isLocked.toggle()
+        NotificationCenter.default.post(name: Self.didChange, object: self)
+    }
+
+    enum CardSetting { case online, international, contactless, cash }
+
+    func setCard(_ cardID: UUID, _ setting: CardSetting, _ on: Bool) {
+        guard let i = cards.firstIndex(where: { $0.id == cardID }) else { return }
+        switch setting {
+        case .online: cards[i].allowsOnline = on
+        case .international: cards[i].allowsInternational = on
+        case .contactless: cards[i].allowsContactless = on
+        case .cash: cards[i].allowsCashWithdrawals = on
+        }
+        NotificationCenter.default.post(name: Self.didChange, object: self)
+    }
+
+    /// Sandbox: the PIN itself is never kept; only when it was changed.
+    func pinChanged(_ cardID: UUID) {
+        guard let i = cards.firstIndex(where: { $0.id == cardID }) else { return }
+        cards[i].pinChanged = Date()
+        NotificationCenter.default.post(name: Self.didChange, object: self)
+    }
+
+    /// Lost, stolen or damaged: the old card stops working and a new one with a new number takes its place.
+    @discardableResult
+    func replaceCard(_ cardID: UUID) -> Card? {
+        guard let i = cards.firstIndex(where: { $0.id == cardID }) else { return nil }
+        let old = cards[i]
+        var new = Card(name: old.name, last4: String(format: "%04d", Int.random(in: 0...9999)), kind: old.kind, isLocked: false)
+        new.allowsOnline = old.allowsOnline
+        new.allowsInternational = old.allowsInternational
+        cards[i] = new
+        NotificationCenter.default.post(name: Self.didChange, object: self)
+        return new
+    }
+
+    /// Reports a transaction; support looks into it (sandbox: the case stays under review).
+    func report(_ transactionID: UUID, reason: Dispute.Reason, note: String) {
+        disputes[transactionID] = Dispute(reason: reason, note: note, opened: Date(),
+                                          caseNumber: "CASE-\(Int.random(in: 100_000...999_999))", stage: 1)
         NotificationCenter.default.post(name: Self.didChange, object: self)
     }
 

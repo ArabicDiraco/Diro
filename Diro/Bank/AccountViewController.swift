@@ -41,6 +41,7 @@ class AccountScreen: UIViewController {
             content.trailingAnchor.constraint(equalTo: scroll.frameLayoutGuide.trailingAnchor, constant: -20),
         ])
         NotificationCenter.default.addObserver(self, selector: #selector(storeChanged), name: WalletStore.didChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(storeChanged), name: ProfileStore.didChange, object: nil)
         render()
     }
 
@@ -131,7 +132,7 @@ final class AccountRow: UIControl {
         }
         let row = Bank.hstack(views, spacing: 12)
         row.translatesAutoresizingMaskIntoConstraints = false
-        row.isUserInteractionEnabled = trailing is UIButton
+        row.isUserInteractionEnabled = trailing is UIControl
         addSubview(row)
         NSLayoutConstraint.activate([
             row.topAnchor.constraint(equalTo: topAnchor, constant: 12),
@@ -143,7 +144,7 @@ final class AccountRow: UIControl {
             addTarget(self, action: #selector(tapped), for: .touchUpInside)
             accessibilityTraits = .button
         }
-        if !(trailing is UIButton) {
+        if !(trailing is UIControl) {
             isAccessibilityElement = true
             accessibilityLabel = [title, detail].compactMap { $0 }.joined(separator: ", ")
         }
@@ -419,6 +420,22 @@ enum StatementPDF {
                 draw("\(t.title) · \(t.detail)", x: cols[1], y: y, font: body, color: Bank.text, width: cols[2] - cols[1] - 12)
                 draw(store.signed(t.amount), x: cols[2], y: y, font: Bank.font(.semibold, 10.5),
                      color: t.amount >= 0 ? Bank.green : Bank.text, width: 120, right: true)
+                y += 22
+            }
+            footer()
+        }
+    }
+
+    /// One transaction as a receipt: amount, who, when, how, the reference and the status.
+    static func receipt(_ t: WalletStore.Transaction, store: WalletStore, holder: String, lines: [(String, String)]) -> Data {
+        UIGraphicsPDFRenderer(bounds: page).pdfData { ctx in
+            ctx.beginPage()
+            var y = header(title: "Receipt", subtitle: t.reference, store: store, holder: holder)
+            y = text(store.signed(t.amount), at: y, font: Bank.font(.heavy, 26), color: t.amount >= 0 ? Bank.green : Bank.text) + 4
+            y = text(t.title, at: y, font: Bank.font(.bold, 13), color: Bank.text) + 18
+            for (title, value) in lines {
+                draw(title, x: margin, y: y, font: Bank.font(.regular, 11), color: Bank.muted)
+                draw(value, x: margin + 150, y: y, font: Bank.font(.semibold, 11), color: Bank.text, width: page.width - 2 * margin - 150)
                 y += 22
             }
             footer()

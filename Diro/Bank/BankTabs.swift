@@ -41,6 +41,8 @@ final class BankTabBarController: UITabBarController {
     @objc private func moneyReceived(_ note: Notification) {
         guard let t = note.userInfo?["transaction"] as? WalletStore.Transaction else { return }
         ReceivedBanner.show(t, in: view)
+        let store = WalletStore.shared
+        ProfileStore.shared.add(.incoming, "\(store.currency) \(store.amount(t.amount)) received", "\(t.title) paid you through your pay link.")
     }
 
     private func nav(_ root: UIViewController) -> UINavigationController {
@@ -116,6 +118,7 @@ final class ActivityViewController: UITableViewController {
         cell.contentView.subviews.forEach { $0.removeFromSuperview() }
         cell.selectionStyle = .none
         cell.backgroundColor = Bank.panel
+        cell.accessibilityTraits = .button
         let row = TransactionRow(days[indexPath.section].items[indexPath.row])
         row.translatesAutoresizingMaskIntoConstraints = false
         cell.contentView.addSubview(row)
@@ -127,9 +130,15 @@ final class ActivityViewController: UITableViewController {
         ])
         return cell
     }
+
+    /// The full receipt, with the PDF and Report this transaction.
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        let t = days[indexPath.section].items[indexPath.row]
+        navigationController?.pushViewController(TransactionDetailViewController(t), animated: true)
+    }
 }
 
-/// Your cards, large, with Lock and a button to get a new one.
+/// Your cards, large, with Freeze and a button to get a new one. Tap a card for its settings.
 final class CardsViewController: UIViewController {
     private let store = WalletStore.shared
     private let list = Bank.vstack([], spacing: 16)
@@ -173,11 +182,27 @@ final class CardsViewController: UIViewController {
         for card in store.cards {
             let cardView = PaymentCardView(card: card)
             cardView.heightAnchor.constraint(equalTo: cardView.widthAnchor, multiplier: 0.6).isActive = true
-            let lock = BankButton(card.isLocked ? "Unlock" : "Lock", icon: card.isLocked ? "lock.open" : "lock", style: .outline, size: 14)
+            cardView.isUserInteractionEnabled = true
+            cardView.isAccessibilityElement = true
+            cardView.accessibilityLabel = "\(card.name) •••• \(card.last4). Card settings"
+            cardView.accessibilityTraits = .button
+            cardView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(openCard(_:))))
+            cardView.tag = store.cards.firstIndex(where: { $0.id == card.id }) ?? 0
+            let lock = BankButton(card.isLocked ? "Unfreeze" : "Freeze", icon: card.isLocked ? "lock.open" : "lock", style: .outline, size: 14)
             lock.addAction(UIAction { [weak self] _ in self?.store.toggleLock(card.id) }, for: .touchUpInside)
+            let settings = BankButton("Settings", icon: "icon-settings", style: .outline, size: 14)
+            settings.addAction(UIAction { [weak self] _ in
+                self?.navigationController?.pushViewController(CardSettingsViewController(cardID: card.id), animated: true)
+            }, for: .touchUpInside)
             let caption = Bank.label("\(card.name) •••• \(card.last4)", .semibold, 14, color: Bank.muted)
-            list.addArrangedSubview(Bank.vstack([cardView, Bank.hstack([caption, UIView(), lock], spacing: 8)], spacing: 10))
+            caption.adjustsFontSizeToFitWidth = true
+            list.addArrangedSubview(Bank.vstack([cardView, Bank.hstack([caption, UIView(), lock, settings], spacing: 8)], spacing: 10))
         }
+    }
+
+    @objc private func openCard(_ tap: UITapGestureRecognizer) {
+        guard let i = tap.view?.tag, store.cards.indices.contains(i) else { return }
+        navigationController?.pushViewController(CardSettingsViewController(cardID: store.cards[i].id), animated: true)
     }
 
     @objc private func getCard() {
@@ -186,46 +211,55 @@ final class CardsViewController: UIViewController {
 }
 
 /// Name and email, account settings at auth.diraco.com, and sign out.
-final class ProfileViewController: UIViewController {
+final class ProfileViewController: AccountScreen {
     private let user: DiracoUser?
     private let onSignOut: () -> Void
 
     init(user: DiracoUser?, onSignOut: @escaping () -> Void) {
         self.user = user
         self.onSignOut = onSignOut
-        super.init(nibName: nil, bundle: nil)
-        title = "Profile"
+        super.init(title: "Profile")
         tabBarItem = UITabBarItem(title: "Profile", image: Bank.symbol("person", 17, .regular), selectedImage: Bank.symbol("person.fill", 17, .regular))
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        view.backgroundColor = Bank.page
+    /// Who you are, then everything about your account: verification, security, notifications and help.
+    override func render() {
+        let profile = ProfileStore.shared
         let name = Bank.label(user?.name ?? "Sandbox user", .bold, 20, color: Bank.text, style: .title3)
         let email = Bank.label(user?.email ?? "Not signed in", .regular, 15, color: Bank.muted)
-        let bank = BankButton("Your account", icon: "building.columns", style: .outline)
-        bank.addAction(UIAction { [weak self] _ in
-            guard let self = self else { return }
-            self.navigationController?.pushViewController(AccountViewController(holder: self.user?.name), animated: true)
-        }, for: .touchUpInside)
-        let account = BankButton("Account settings", icon: "arrow.up.right", style: .outline)
-        account.addTarget(self, action: #selector(openAccount), for: .touchUpInside)
-        let signOut = BankButton("Sign out", style: .filled)
-        signOut.addTarget(self, action: #selector(signOutTapped), for: .touchUpInside)
-        let content = Bank.vstack([PanelView(Bank.vstack([name, email], spacing: 4)), bank, account, signOut], spacing: 14)
-        content.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(content)
-        NSLayoutConstraint.activate([
-            content.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
-            content.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
-            content.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
-        ])
-    }
+        add(PanelView(Bank.vstack([name, email], spacing: 4)), 24)
 
-    @objc private func openAccount() {
-        present(SFSafariViewController(url: DiracoServices.authSiteURL), animated: true)
+        let kyc = profile.verificationSummary
+        add(caption("YOU"), 8)
+        add(SoftGroup([
+            AccountRow(icon: "icon-check-circle", title: "Identity verification",
+                       detail: kyc.title == "Verified" ? "Verified" : "\(kyc.title) · \(kyc.done) of \(kyc.total) steps",
+                       onTap: { [weak self] in self?.navigationController?.pushViewController(VerificationViewController(), animated: true) }),
+            AccountRow(icon: "building.columns", title: "Your account", detail: "IBAN, statements, limits",
+                       onTap: { [weak self] in
+                           guard let self = self else { return }
+                           self.navigationController?.pushViewController(AccountViewController(holder: self.user?.name), animated: true)
+                       }),
+        ]), 24)
+        add(caption("SAFETY AND MESSAGES"), 8)
+        let unread = profile.unreadCount
+        add(SoftGroup([
+            AccountRow(icon: "lock", title: "Security", detail: profile.appLock ? "\(AppLock.methodName) is on" : "Face ID, devices, password",
+                       onTap: { [weak self] in self?.navigationController?.pushViewController(SecurityViewController(), animated: true) }),
+            AccountRow(icon: "icon-info", title: "Notifications", detail: unread == 0 ? "All read" : "\(unread) new",
+                       onTap: { [weak self] in self?.navigationController?.pushViewController(NotificationsViewController(), animated: true) }),
+            AccountRow(icon: "icon-contacts", title: "Help and support", detail: "Chat, tickets, report fraud",
+                       onTap: { [weak self] in self?.navigationController?.pushViewController(SupportViewController(), animated: true) }),
+        ]), 24)
+        add(SoftGroup([
+            AccountRow(icon: "arrow.up.right", title: "Account settings", detail: "On auth.diraco.com",
+                       onTap: { [weak self] in self?.present(SFSafariViewController(url: DiracoServices.authSiteURL), animated: true) }),
+        ]), 24)
+        let signOut = BankButton("Sign out", style: .outline)
+        signOut.addTarget(self, action: #selector(signOutTapped), for: .touchUpInside)
+        add(signOut, 0)
     }
 
     @objc private func signOutTapped() {

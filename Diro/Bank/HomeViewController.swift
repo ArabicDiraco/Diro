@@ -289,7 +289,16 @@ final class HomeViewController: UIViewController {
             guard let self = self else { return }
             self.navigationController?.pushViewController(StatementsViewController(holder: self.userName ?? "Sandbox user"), animated: true)
         }
-        return Bank.vstack([bankAccount, statements, lookAhead, account])
+        let notifications = optionRow("Notifications", icon: "icon-info") { [weak self] in
+            self?.navigationController?.pushViewController(NotificationsViewController(), animated: true)
+        }
+        let security = optionRow("Security", icon: "lock") { [weak self] in
+            self?.navigationController?.pushViewController(SecurityViewController(), animated: true)
+        }
+        let help = optionRow("Help and support", icon: "icon-contacts") { [weak self] in
+            self?.navigationController?.pushViewController(SupportViewController(), animated: true)
+        }
+        return Bank.vstack([bankAccount, statements, lookAhead, notifications, security, help, account])
     }
 
     private func optionRow(_ title: String, icon: String, action: @escaping () -> Void) -> UIView {
@@ -594,15 +603,15 @@ private final class SavingsRow: UIControl {
 }
 
 /// A tappable row around any content, 14 points above and below, that dims while pressed.
-private final class TapRow: UIControl {
-    init(_ content: UIView) {
+final class TapRow: UIControl {
+    init(_ content: UIView, padding: CGFloat = 14) {
         super.init(frame: .zero)
         content.isUserInteractionEnabled = false
         content.translatesAutoresizingMaskIntoConstraints = false
         addSubview(content)
         NSLayoutConstraint.activate([
-            content.topAnchor.constraint(equalTo: topAnchor, constant: 14),
-            content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -14),
+            content.topAnchor.constraint(equalTo: topAnchor, constant: padding),
+            content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -padding),
             content.leadingAnchor.constraint(equalTo: leadingAnchor),
             content.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])

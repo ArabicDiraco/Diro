@@ -26,10 +26,55 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         }
         window.makeKeyAndVisible()
         self.window = window
+        if DiracoServices.auth?.currentSession != nil { lock() }
 
         DiroEngine.runDemo()
         DiracoServices.runDemo()
         return true
+    }
+
+    // MARK: App lock (Profile → Security → Lock with Face ID)
+
+    /// A second window over everything while Diro is locked. It also hides balances in the app switcher.
+    private var lockWindow: UIWindow?
+    /// Ask for Face ID at the next didBecomeActive. Cleared before asking, since the Face ID sheet itself makes the
+    /// app inactive and active again.
+    private var askToUnlock = false
+
+    private func lock() {
+        guard ProfileStore.shared.appLock, lockWindow == nil else { return }
+        let screen = LockViewController()
+        screen.onUnlock = { [weak self] in self?.unlock() }
+        let w: UIWindow
+        if let scene = window?.windowScene { w = UIWindow(windowScene: scene) } else { w = UIWindow(frame: UIScreen.main.bounds) }
+        w.windowLevel = .alert + 1
+        w.rootViewController = screen
+        w.makeKeyAndVisible()
+        lockWindow = w
+        askToUnlock = true
+    }
+
+    private func unlock() {
+        guard let w = lockWindow else { return }
+        UIView.animate(withDuration: 0.2, animations: { w.alpha = 0 }, completion: { [weak self] _ in
+            w.isHidden = true
+            self?.lockWindow = nil
+            self?.window?.makeKey()
+        })
+    }
+
+    func applicationDidEnterBackground(_ application: UIApplication) {
+        if DiracoServices.auth?.currentSession != nil { lock() }
+    }
+
+    func applicationWillEnterForeground(_ application: UIApplication) {
+        if lockWindow != nil { askToUnlock = true }
+    }
+
+    func applicationDidBecomeActive(_ application: UIApplication) {
+        guard askToUnlock, let screen = lockWindow?.rootViewController as? LockViewController else { return }
+        askToUnlock = false
+        screen.tryUnlock()
     }
 
     // MARK: Payment links that open the app

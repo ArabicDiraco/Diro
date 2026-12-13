@@ -32,7 +32,8 @@ Diro.xcodeproj               The Xcode project
 Every screen of the app, in order: onboarding (3 pages), sign in (2 steps), Home, Pay a link,
 Add money, Confirm, Activity, Cards, Choose your card, Profile, Look ahead, Payments, Contacts,
 Send money, Confirm payment, Your account, Account details, Statements, Linked accounts,
-Limits and Receive money. Each one is also in
+Limits, Receive money, then the Profile hub, Identity verification, Security, Transaction
+details, Card settings, Notifications, Help and support, Live chat and Report fraud. Each one is also in
 `docs/screens/` as its own picture. These are HTML mock-ups with the same sizes, fonts and
 colours, not simulator screenshots; the striped blue on the onboarding pages stands in for the
 background video.
@@ -183,10 +184,47 @@ After sign-in the app opens five tabs, Home, Payments, Activity, Cards and Profi
   itself), then *Confirm* with the linked account and *Link a new account*, then *Money added*.
 - **Pay a link** (`PayLinkViewController`, from Home): scan a Diraco Pay QR code with the camera,
   or paste a payment link or its code, then pay it in the Diro checkout (see below).
-- **Activity**: every transaction, grouped by day.
-- **Cards**: your cards with Lock / Unlock, and *Get a new card*, which opens **Choose your card**
-  (`ChooseCardViewController`): physical or digital, with what each offers.
-- **Profile**: name and email, account settings at auth.diraco.com, sign out.
+- **Activity**: every transaction, grouped by day. Tap one for its details.
+- **Transaction details** (`TransactionDetailViewController`, `docs/screens/28-…`; from Activity and
+  the Payments list): the full receipt (type, date, from / paid with, status, fee) and the reference
+  (`DRO-XXXXXXXX`) with *Copy*; *Download PDF receipt* (an A4 PDF made on the phone, `StatementPDF.receipt`);
+  *Report this transaction* (not recognised, wrong amount, not received, refund, charged twice, with a
+  note), after which the page tracks the case: *Report sent*, *Under review*, *Decision and refund*.
+- **Cards**: your cards with *Freeze* / *Unfreeze* and *Settings*; tap a card for its settings.
+  *Get a new card* opens **Choose your card** (`ChooseCardViewController`): physical or digital.
+- **Card settings** (`CardSettingsViewController`, `docs/screens/29-…`): *Show card details* (after
+  Face ID: number, expiry, CVV with *Copy*; hidden again after 30 seconds and when you leave, copied
+  numbers expire from the clipboard after a minute and stay on this phone); *Freeze card*; where it
+  works: online, international, contactless, cash; *Change PIN* (after Face ID; refuses easy PINs like
+  1234 or 1111; the PIN is never stored), *Limits*, *Replace card* (lost, stolen or damaged: the old
+  card is stopped and a new number is made). Sample card numbers only.
+- **Profile** (`docs/screens/25-profile.png`): name and email, then *Identity verification* (with its
+  status), *Your account*, *Security*, *Notifications* (with how many are new), *Help and support*,
+  *Account settings* (auth.diraco.com) and *Sign out*.
+- **Identity verification** (`Bank/VerificationViewController.swift`, `docs/screens/26-…`): the overall
+  status (*Not verified*, *In review*, *Verified*) with a progress bar and why it's needed, and four steps,
+  each *To do*, *In review* or *Verified*: Emirates ID (front and back), passport (the photo page),
+  selfie and liveness (front camera), home address (a form, with the kind of proof). Each step says what's
+  needed and how to take a good photo. **The photos are never read, stored or sent**: the camera picture is
+  dropped as soon as it's taken, and in the sandbox each step goes to *In review*, then *Verified*. For real,
+  the camera flow belongs to Diraco Pay's verification partner and the pictures go straight to them.
+- **Security** (`Bank/SecurityViewController.swift`, `docs/screens/27-…`): a status panel (blocked sign-ins);
+  *Lock with Face ID / Touch ID* (asked when Diro opens and when you come back to it; the app is covered in the
+  app switcher) and *Confirm sensitive steps* (card numbers and PIN); *Change password* opens your DIRACO
+  account page at auth.diraco.com; *Two-factor authentication* and *Passkeys* say "Coming soon", because
+  auth.diraco.com doesn't offer them yet; *Trusted devices* (sign one out) and *Login history* (sample data).
+- **Notifications** (`Bank/NotificationsViewController.swift`, `docs/screens/30-…`): filters *All*, *Money in*,
+  *Money out*, *Card*, *Security*, *Reminders*; new ones marked with a blue dot; *Payment reminders* you set
+  yourself (what, amount, day: a notification on the phone at 9:00 that morning; nothing is paid
+  automatically); the gear opens what to be told about (security alerts are always on) and asks iPhone
+  for permission. Money in, money out and security events add a notification, also on the lock screen.
+- **Help and support** (`Bank/SupportViewController.swift`, `docs/screens/31-…33-`): *Report fraud* (freeze
+  all cards, sign out other devices, then a fraud report that goes first in the queue), *Live chat*,
+  *Support tickets* (list and new ticket), *Make a complaint*, and frequent questions that open in place.
+  Sandbox: chat answers are automatic and tickets stay on the phone; for real they go to Diraco Pay support.
+
+Verification, security, notification and support data lives in `Bank/ProfileStore.swift` (sample data in
+memory; only the app lock and notification choices are saved on the phone).
 
 Style: white pages, light grey panels, navy pill buttons and blue actions, Plus Jakarta Sans
 (`Bank/BankTheme.swift`).
