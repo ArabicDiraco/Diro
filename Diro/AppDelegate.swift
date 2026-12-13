@@ -1,4 +1,6 @@
 import DiracoAuth
+import DiracoPay
+import SafariServices
 import UIKit
 
 /// App entry point. No storyboard and no SwiftUI: UIKit screens for onboarding, sign-in and the
@@ -28,6 +30,46 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         DiroEngine.runDemo()
         DiracoServices.runDemo()
         return true
+    }
+
+    // MARK: Payment links that open the app
+
+    /// `diro://l/{code}`, from "Open in the app" on the Diro checkout.
+    func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
+        openPaymentLink(url)
+    }
+
+    /// `https://diro.diraco.com/l/{code}` tapped anywhere (Messages, Mail, WhatsApp, a website) while the
+    /// app is installed: a universal link (see Diro.entitlements and the site's apple-app-site-association).
+    func application(_ application: UIApplication, continue userActivity: NSUserActivity,
+                     restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void) -> Bool {
+        guard userActivity.activityType == NSUserActivityTypeBrowsingWeb,
+              let url = userActivity.webpageURL else { return false }
+        return openPaymentLink(url)
+    }
+
+    private func openPaymentLink(_ url: URL) -> Bool {
+        guard let link = DiracoServices.paymentLink(from: url) else { return false }
+        print("[Pay]  opened from link, code \(link.code)")
+        // Let launch finish (and any screen change settle) before showing the checkout.
+        DispatchQueue.main.async { [weak self] in self?.showCheckout(link) }
+        return true
+    }
+
+    /// Shows the Diro checkout for `link` over whatever is on screen. Paying needs no sign-in, so this
+    /// works from onboarding and sign-in too. A checkout that is already open is replaced.
+    private func showCheckout(_ link: PaymentLink) {
+        guard let root = window?.rootViewController else { return }
+        var top = root
+        while let next = top.presentedViewController { top = next }
+        if top is SFSafariViewController {
+            let below = top.presentingViewController ?? root
+            below.dismiss(animated: false) {
+                DiracoServices.pay.presentCheckout(for: link, from: below)
+            }
+            return
+        }
+        DiracoServices.pay.presentCheckout(for: link, from: top)
     }
 
     /// After onboarding: the sign-in screen, in the design of ArabicDiraco.auth.

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Only the keys Xcode can't generate; the rest comes from the INFOPLIST_KEY_ build settings.
+	     diro://l/{code} opens a payment link in the app (the "Open in the app" button on the checkout). -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.diraco.diro.paylink</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>diro</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

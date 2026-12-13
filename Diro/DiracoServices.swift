@@ -34,6 +34,29 @@ enum DiracoServices {
 
     static let pay = DiracoPay(checkoutBaseURL: checkoutBaseURL)
 
+    // MARK: Links that open the app
+
+    /// The payment link in an address that opened the app, or nil:
+    /// - `https://diro.diraco.com/l/{code}` (universal link; old `https://pay.diraco.com/l/{code}` links too),
+    /// - `diro://l/{code}` ("Open in the app" on the checkout).
+    /// Only the code is kept; the checkout address is rebuilt from `checkoutBaseURL`, so a link can't send
+    /// people to another site. `diro://auth/…` is the sign-in callback and is not a payment link.
+    static func paymentLink(from url: URL) -> PaymentLink? {
+        switch url.scheme?.lowercased() {
+        case "diro":
+            guard url.host?.lowercased() == "l" else { return nil }
+            let parts = url.path.split(separator: "/")
+            guard parts.count == 1 else { return nil }
+            return PaymentLink(String(parts[0]))
+        case "https":
+            let hosts = [checkoutBaseURL.host, pay.siteURL.host].compactMap { $0?.lowercased() }
+            guard let host = url.host?.lowercased(), hosts.contains(host) else { return nil }
+            return PaymentLink(url: url)
+        default:
+            return nil
+        }
+    }
+
     static let auth: DiracoAuth? = authBrokerURL.map { broker in
         DiracoAuth(configuration: .init(
             startURL: broker.appendingPathComponent("auth/mobile/start"),

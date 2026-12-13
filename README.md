@@ -198,6 +198,24 @@ this app.
 - Diro is in sandbox mode: no card is charged and no crypto moves until a licensed payment partner
   is connected in the Diraco Pay backend.
 
+### Links open in the app
+
+When Diro is installed, tapping a payment link anywhere (Messages, Mail, WhatsApp, a website)
+opens the app and shows the checkout for that link in the in-app sheet. Without the app the link
+opens the web checkout, as before.
+
+- **Universal links:** `Diro/Diro.entitlements` lists `applinks:diro.diraco.com`, and the Diro site
+  serves `/.well-known/apple-app-site-association` for `/l/*` once `DIRO_IOS_APP_IDS` is set there
+  to `<Apple team ID>.<bundle ID>`. Change the domain in the entitlements if Diro lives elsewhere.
+- **`diro://l/{code}`:** the URL scheme in `Diro/Info.plist`, used by the *Open in the app*
+  button the checkout shows on iPhone and iPad.
+- `AppDelegate` passes both to `DiracoServices.paymentLink(from:)`: only links on the Diro or Pay
+  site (or `diro://l/…`) count, only the code is kept, and the checkout is rebuilt from
+  `checkoutBaseURL`. Paying needs no sign-in, so a link works from onboarding too.
+- Associated Domains needs a paid Apple Developer team: set your team and a real bundle ID (not
+  `com.example.Diro`) in Signing & Capabilities. Test on a device; Apple caches the site file, so
+  a new install may take a moment to pick it up. The `diro://` link works without any of this.
+
 ## DIRACO SDKs
 
 `Packages/DiracoKit` is a local Swift package linked into the app with three products:
