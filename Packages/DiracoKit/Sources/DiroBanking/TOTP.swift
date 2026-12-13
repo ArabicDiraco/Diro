@@ -76,7 +76,8 @@ public enum TOTP {
     }
 
     public static func newSecret() -> Data {
-        Data(SymmetricKey(size: .bits160).withUnsafeBytes { Array($0) })
+        // 160 bits, as RFC 4226 recommends for HMAC-SHA1.
+        Data(SymmetricKey(size: SymmetricKeySize(bitCount: 160)).withUnsafeBytes { Array($0) })
     }
     #endif
 }
