@@ -93,7 +93,66 @@ final class WalletStore {
         }
     }
 
+    /// The Diro account's own details (sample; the real ones come from Diraco Pay's partner bank).
+    struct AccountInfo {
+        let iban: String
+        let accountNumber: String
+        let bic: String
+        let bank: String
+        let type: String
+        let opened: Date
+    }
+
+    /// A bank account at another bank, used to add money and to withdraw.
+    struct LinkedAccount: Identifiable, Equatable {
+        let id = UUID()
+        let name: String
+        let bank: String
+        let last4: String
+        var isDefault: Bool
+    }
+
+    /// A spending limit: how much is used today (or this month) of how much is allowed.
+    struct Limit: Identifiable, Equatable {
+        enum Kind: String, CaseIterable { case card, atm, transfers, topUps }
+        var id: Kind { kind }
+        let kind: Kind
+        var used: Decimal
+        var max: Decimal
+        /// The amounts you can choose from.
+        let options: [Decimal]
+
+        var title: String {
+            switch kind {
+            case .card: return "Card payments"
+            case .atm: return "Cash withdrawals"
+            case .transfers: return "Transfers to contacts"
+            case .topUps: return "Adding money"
+            }
+        }
+        var period: String { kind == .topUps ? "per month" : "per day" }
+        var icon: String {
+            switch kind {
+            case .card: return "creditcard"
+            case .atm: return "banknote"
+            case .transfers: return "paperplane"
+            case .topUps: return "arrow.down.left"
+            }
+        }
+        /// 0…1
+        var progress: Double {
+            guard max > 0 else { return 0 }
+            return min(Swift.max(NSDecimalNumber(decimal: used / max).doubleValue, 0), 1)
+        }
+    }
+
     let currency = "AED"
+    /// Sandbox account details: not a real IBAN.
+    let account = AccountInfo(iban: "AE07 0331 2345 6789 0123 456", accountNumber: "1234 5678 9012 3456",
+                              bic: "Given by the partner bank", bank: "Partner bank, through Diraco Pay",
+                              type: "Current account, AED", opened: Date(timeIntervalSince1970: 1_767_225_600))
+    private(set) var linkedAccounts: [LinkedAccount]
+    private(set) var limits: [Limit]
     private(set) var balance: Decimal
     private(set) var transactions: [Transaction]
     private(set) var cards: [Card]
@@ -121,6 +180,15 @@ final class WalletStore {
         savings = [
             SavingsGoal(name: "Savings", saved: 1_250, target: 5_000, members: []),
             SavingsGoal(name: "Family savings", saved: 3_400, target: 10_000, members: ["SA", "OM", "LM"]),
+        ]
+        linkedAccounts = [
+            LinkedAccount(name: "Current account", bank: "Your bank", last4: "5678", isDefault: true),
+        ]
+        limits = [
+            Limit(kind: .card, used: 86.50, max: 5_000, options: [1_000, 2_500, 5_000, 10_000]),
+            Limit(kind: .atm, used: 0, max: 2_000, options: [500, 1_000, 2_000, 3_000]),
+            Limit(kind: .transfers, used: 75, max: 10_000, options: [2_000, 5_000, 10_000, 20_000]),
+            Limit(kind: .topUps, used: 500, max: 50_000, options: [10_000, 25_000, 50_000]),
         ]
         contacts = [
             Contact(name: "Omar Al Mansoori", detail: "AE07 •••• 4521"),
@@ -168,6 +236,41 @@ final class WalletStore {
         contacts.insert(contact, at: 0)
         NotificationCenter.default.post(name: Self.didChange, object: self)
         return contact
+    }
+
+    /// Sandbox: links another bank account by IBAN (only the last four digits are kept).
+    @discardableResult
+    func linkAccount(name: String, iban: String) -> LinkedAccount {
+        let clean = iban.uppercased().filter { $0.isLetter || $0.isNumber }
+        let account = LinkedAccount(name: name, bank: "Bank \(clean.prefix(2))", last4: String(clean.suffix(4)),
+                                    isDefault: linkedAccounts.isEmpty)
+        linkedAccounts.append(account)
+        NotificationCenter.default.post(name: Self.didChange, object: self)
+        return account
+    }
+
+    func makeDefault(_ id: UUID) {
+        for i in linkedAccounts.indices { linkedAccounts[i].isDefault = linkedAccounts[i].id == id }
+        NotificationCenter.default.post(name: Self.didChange, object: self)
+    }
+
+    func unlinkAccount(_ id: UUID) {
+        let wasDefault = linkedAccounts.first(where: { $0.id == id })?.isDefault ?? false
+        linkedAccounts.removeAll { $0.id == id }
+        if wasDefault, !linkedAccounts.isEmpty { linkedAccounts[0].isDefault = true }
+        NotificationCenter.default.post(name: Self.didChange, object: self)
+    }
+
+    func setLimit(_ kind: Limit.Kind, to value: Decimal) {
+        guard let i = limits.firstIndex(where: { $0.kind == kind }) else { return }
+        limits[i].max = value
+        NotificationCenter.default.post(name: Self.didChange, object: self)
+    }
+
+    /// Transactions in the month that contains `month`, newest first.
+    func transactions(inMonthOf month: Date) -> [Transaction] {
+        let calendar = Calendar.current
+        return transactions.filter { calendar.isDate($0.date, equalTo: month, toGranularity: .month) }
     }
 
     /// Payments to contacts, newest first.

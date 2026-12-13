@@ -191,9 +191,7 @@ final class AddMoneyViewController: UIViewController, UITextFieldDelegate {
             ], spacing: 2)
             let chevron = UIImageView(image: Bank.symbol("chevron.up.chevron.down", 13))
             chevron.tintColor = Bank.muted
-            let row = PanelView(Bank.hstack([logo, account, UIView(), chevron], spacing: 12), padding: 14, color: .white, radius: 12)
-            row.layer.borderWidth = 1
-            row.layer.borderColor = Bank.line.cgColor
+            let row = PanelView(Bank.hstack([logo, account, UIView(), chevron], spacing: 12), padding: 14, color: Bank.panel, radius: 12)
             row.isAccessibilityElement = true
             row.accessibilityLabel = "From current account ending 5678"
             let link = UIButton(type: .system)
@@ -282,11 +280,11 @@ private final class MethodRow: UIControl {
     init(method: WalletStore.PaymentMethod, selected: Bool, onTap: @escaping () -> Void) {
         self.onTap = onTap
         super.init(frame: .zero)
-        backgroundColor = selected ? Bank.blueSoft.withAlphaComponent(0.5) : .white
+        backgroundColor = selected ? Bank.blueSoft : Bank.panel
         layer.cornerRadius = 12
         layer.cornerCurve = .continuous
-        layer.borderWidth = selected ? 1.5 : 1
-        layer.borderColor = (selected ? Bank.blue : Bank.line).cgColor
+        layer.borderWidth = selected ? 1.5 : 0
+        layer.borderColor = Bank.blue.cgColor
 
         let icon = UIImageView(image: Bank.symbol(method.icon, 16))
         icon.tintColor = Bank.ink

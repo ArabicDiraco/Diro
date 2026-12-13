@@ -113,11 +113,9 @@ final class ProductCardView: UIControl {
     init(_ product: DiracoProduct) {
         self.product = product
         super.init(frame: .zero)
-        backgroundColor = .white
+        backgroundColor = Bank.panel
         layer.cornerRadius = 20
         layer.cornerCurve = .continuous
-        layer.borderWidth = 1
-        layer.borderColor = Bank.line.cgColor
         clipsToBounds = true
 
         let cover = ProductCoverView(product)

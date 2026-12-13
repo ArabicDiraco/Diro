@@ -69,9 +69,7 @@ final class PaymentCardView: UIView {
 
     func update(_ card: WalletStore.Card) {
         let physical = card.kind == .physical
-        backgroundColor = physical ? UIColor(hex: 0xF5F6F8) : UIColor(hex: 0x0E2A3F)
-        layer.borderWidth = physical ? 1 : 0
-        layer.borderColor = Bank.line.cgColor
+        backgroundColor = physical ? UIColor(hex: 0xEEF1F5) : UIColor(hex: 0x0E2A3F)
         let ink: UIColor = physical ? Bank.text : .white
         wordmark.image = UIImage(named: physical ? "DiracoLogo" : "DiracoLogoNegative")
         lockBadge.tintColor = ink

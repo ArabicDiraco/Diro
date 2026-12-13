@@ -98,14 +98,8 @@ final class PaymentsViewController: UIViewController {
             let empty = Bank.label("No payments yet. Send money to a contact and it shows up here.", .regular, 14, color: Bank.muted, lines: 0)
             recentList.addArrangedSubview(empty)
         }
-        for (i, t) in recent.enumerated() {
+        for t in recent {
             recentList.addArrangedSubview(TransactionRow(t))
-            if i < recent.count - 1 {
-                let rule = UIView()
-                rule.backgroundColor = Bank.line
-                rule.heightAnchor.constraint(equalToConstant: 1).isActive = true
-                recentList.addArrangedSubview(rule)
-            }
         }
     }
 
@@ -150,10 +144,8 @@ private final class ActionTile: UIControl {
     init(icon: String, title: String, detail: String, onTap: @escaping () -> Void) {
         self.onTap = onTap
         super.init(frame: .zero)
-        backgroundColor = .white
+        backgroundColor = Bank.panel
         layer.cornerRadius = 16
-        layer.borderWidth = 1
-        layer.borderColor = Bank.line.cgColor
 
         let disc = UIView()
         disc.backgroundColor = Bank.ink
@@ -207,10 +199,8 @@ private final class ContactBubble: UIControl {
             avatar = InitialsView(initials, size: 56)
         } else {
             let plus = UIView()
-            plus.backgroundColor = .white
+            plus.backgroundColor = Bank.panel
             plus.layer.cornerRadius = 28
-            plus.layer.borderWidth = 1
-            plus.layer.borderColor = Bank.line.cgColor
             let iv = UIImageView(image: Bank.symbol("plus", 18))
             iv.tintColor = Bank.ink
             iv.translatesAutoresizingMaskIntoConstraints = false

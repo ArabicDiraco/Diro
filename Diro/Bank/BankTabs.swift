@@ -57,6 +57,7 @@ final class ActivityViewController: UITableViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         tableView.backgroundColor = Bank.page
+        tableView.separatorStyle = .none   // soft grey groups, no grey lines
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "t")
         tableView.tableHeaderView = {
             let banner = SandboxBanner()
@@ -102,6 +103,7 @@ final class ActivityViewController: UITableViewController {
         let cell = tableView.dequeueReusableCell(withIdentifier: "t", for: indexPath)
         cell.contentView.subviews.forEach { $0.removeFromSuperview() }
         cell.selectionStyle = .none
+        cell.backgroundColor = Bank.panel
         let row = TransactionRow(days[indexPath.section].items[indexPath.row])
         row.translatesAutoresizingMaskIntoConstraints = false
         cell.contentView.addSubview(row)
@@ -191,11 +193,16 @@ final class ProfileViewController: UIViewController {
         view.backgroundColor = Bank.page
         let name = Bank.label(user?.name ?? "Sandbox user", .bold, 20, color: Bank.text, style: .title3)
         let email = Bank.label(user?.email ?? "Not signed in", .regular, 15, color: Bank.muted)
+        let bank = BankButton("Your account", icon: "building.columns", style: .outline)
+        bank.addAction(UIAction { [weak self] _ in
+            guard let self = self else { return }
+            self.navigationController?.pushViewController(AccountViewController(holder: self.user?.name), animated: true)
+        }, for: .touchUpInside)
         let account = BankButton("Account settings", icon: "arrow.up.right", style: .outline)
         account.addTarget(self, action: #selector(openAccount), for: .touchUpInside)
         let signOut = BankButton("Sign out", style: .filled)
         signOut.addTarget(self, action: #selector(signOutTapped), for: .touchUpInside)
-        let content = Bank.vstack([PanelView(Bank.vstack([name, email], spacing: 4)), account, signOut], spacing: 14)
+        let content = Bank.vstack([PanelView(Bank.vstack([name, email], spacing: 4)), bank, account, signOut], spacing: 14)
         content.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(content)
         NSLayoutConstraint.activate([

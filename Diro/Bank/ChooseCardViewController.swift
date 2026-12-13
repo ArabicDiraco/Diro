@@ -91,11 +91,11 @@ final class ChooseCardViewController: UIViewController {
 private final class OptionCard: UIControl {
     init(title: String, subtitle: String, tag: String, tagIcon: String, features: [String], physical: Bool, selected: Bool) {
         super.init(frame: .zero)
-        backgroundColor = selected ? Bank.blueSoft.withAlphaComponent(0.6) : .white
+        backgroundColor = selected ? Bank.blueSoft : Bank.panel
         layer.cornerRadius = 16
         layer.cornerCurve = .continuous
-        layer.borderWidth = selected ? 1.5 : 1
-        layer.borderColor = (selected ? Bank.blue : Bank.line).cgColor
+        layer.borderWidth = selected ? 1.5 : 0
+        layer.borderColor = Bank.blue.cgColor
 
         // Small card picture.
         let mini = UIView()

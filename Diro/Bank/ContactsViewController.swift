@@ -28,8 +28,7 @@ final class ContactsViewController: UITableViewController, UISearchResultsUpdati
         super.viewDidLoad()
         view.backgroundColor = Bank.page
         tableView.backgroundColor = Bank.page
-        tableView.separatorColor = Bank.line
-        tableView.separatorInset = UIEdgeInsets(top: 0, left: 72, bottom: 0, right: 20)
+        tableView.separatorStyle = .none
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "c")
         tableView.keyboardDismissMode = .onDrag
 

@@ -157,6 +157,7 @@ final class HomeViewController: UIViewController {
         more.menu = UIMenu(children: [
             UIAction(title: "Send money", image: Bank.symbol("paperplane", 15)) { [weak self] _ in self?.sendMoney() },
             UIAction(title: "Pay a link", image: Bank.symbol("qrcode.viewfinder", 15)) { [weak self] _ in self?.payLinkTapped() },
+            UIAction(title: "Account details", image: Bank.symbol("building.columns", 15)) { [weak self] _ in self?.openAccount() },
             UIAction(title: "Card details", image: Bank.symbol("creditcard", 15)) { [weak self] _ in self?.cardDetails() },
             UIAction(title: "Get a new card", image: Bank.symbol("plus.rectangle.on.rectangle", 15)) { [weak self] _ in self?.newCard() },
             UIAction(title: "All activity", image: Bank.symbol("list.bullet", 15)) { [weak self] _ in self?.seeAll() },
@@ -278,7 +279,14 @@ final class HomeViewController: UIViewController {
             screen.modalPresentationStyle = .fullScreen
             self?.present(screen, animated: true)
         }
-        return Bank.vstack([lookAhead, account])
+        let bankAccount = optionRow("Your account", icon: "building.columns") { [weak self] in
+            self?.openAccount()
+        }
+        let statements = optionRow("Statements", icon: "icon-doc") { [weak self] in
+            guard let self = self else { return }
+            self.navigationController?.pushViewController(StatementsViewController(holder: self.userName ?? "Sandbox user"), animated: true)
+        }
+        return Bank.vstack([bankAccount, statements, lookAhead, account])
     }
 
     private func optionRow(_ title: String, icon: String, action: @escaping () -> Void) -> UIView {
@@ -389,6 +397,11 @@ final class HomeViewController: UIViewController {
         }
     }
 
+    /// The bank account pages: details, statements, linked accounts and limits.
+    private func openAccount() {
+        navigationController?.pushViewController(AccountViewController(holder: userName), animated: true)
+    }
+
     private func sendMoney() {
         present(SendMoneyViewController.inSheet(), animated: true)
     }
@@ -497,10 +510,8 @@ private final class CircleAction: UIControl {
     init(title: String, icon: String) {
         super.init(frame: .zero)
         let circle = UIView()
-        circle.backgroundColor = .white
+        circle.backgroundColor = Bank.blueSoft
         circle.layer.cornerRadius = 28
-        circle.layer.borderWidth = 1
-        circle.layer.borderColor = Bank.line.cgColor
         iconView.tintColor = Bank.blue
         iconView.translatesAutoresizingMaskIntoConstraints = false
         circle.addSubview(iconView)

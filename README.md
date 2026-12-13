@@ -31,7 +31,8 @@ Diro.xcodeproj               The Xcode project
 
 Every screen of the app, in order: onboarding (3 pages), sign in (2 steps), Home, Pay a link,
 Add money, Confirm, Activity, Cards, Choose your card, Profile, Look ahead, Payments, Contacts,
-Send money and Confirm payment. Each one is also in
+Send money, Confirm payment, Your account, Account details, Statements, Linked accounts and
+Limits. Each one is also in
 `docs/screens/` as its own picture. These are HTML mock-ups with the same sizes, fonts and
 colours, not simulator screenshots; the striped blue on the onboarding pages stands in for the
 background video.
@@ -147,6 +148,21 @@ After sign-in the app opens five tabs, Home, Payments, Activity, Cards and Profi
   optional note, then *Confirm* (to, account, from, note, fee) and *Money sent*. Sandbox only:
   it lowers the sample balance and adds a line to Activity; no money moves. Real transfers belong
   to Diraco Pay and its backend.
+- **Your account** (`Bank/AccountViewController.swift`, from Home *More options*, the Home ••• menu
+  and Profile, `docs/screens/19-…23-`): the balance and IBAN with *Copy IBAN* and *Share details*, then
+  - **Account details**: holder, IBAN and account number, each with *Copy*; bank, type, opening
+    date; *Share account details*.
+  - **Statements**: the last six months and an account confirmation letter. Each is a real A4 PDF
+    made on the phone from the sample transactions (`StatementPDF`), marked as a sandbox sample,
+    opened in the share sheet (save to Files, print, send).
+  - **Linked bank accounts**: accounts at other banks for Add money and Withdraw; *Make default*,
+    *Remove*, *Link a bank account* (name and IBAN; only the last four digits are kept).
+  - **Limits**: card payments, cash, transfers (per day) and adding money (per month), with how much
+    is used and *Change*.
+  - *Account agreement* and *Close account* explain that they come with the real account.
+  The IBAN and all of this are sample data: the real account comes from Diraco Pay and its partner bank.
+- **Style:** flat, with no grey outlines or separator lines: groups and rows sit on soft grey fills
+  (`Bank.panel`), and only a selected option gets a blue outline.
 - **Add money** (`AddMoneyViewController`, a sheet): amount with 100 / 200 / 500 / own amount,
   payment methods with *Pay by bank* recommended and pre-selected (the chosen method explains
   itself), then *Confirm* with the linked account and *Link a new account*, then *Money added*.

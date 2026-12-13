@@ -145,9 +145,7 @@ final class SendMoneyViewController: UIViewController, UITextFieldDelegate {
         ], spacing: 8), padding: 16)
 
         let noteTitle = Bank.label("Note", .semibold, 12, color: Bank.muted, style: .caption1)
-        let notePanel = PanelView(noteField, padding: 14, color: .white, radius: 12)
-        notePanel.layer.borderWidth = 1
-        notePanel.layer.borderColor = Bank.line.cgColor
+        let notePanel = PanelView(noteField, padding: 14, color: Bank.panel, radius: 12)
 
         add(toTitle, space: 8)
         add(recipient, space: 20)
@@ -215,9 +213,7 @@ final class SendMoneyViewController: UIViewController, UITextFieldDelegate {
         ]
         if !note.isEmpty { lines.append(summaryLine("Note", note)) }
         lines.append(summaryLine("Fee", "Free"))
-        let summary = PanelView(Bank.vstack(lines, spacing: 12), padding: 16, color: .white, radius: 12)
-        summary.layer.borderWidth = 1
-        summary.layer.borderColor = Bank.line.cgColor
+        let summary = PanelView(Bank.vstack(lines, spacing: 12), padding: 16, color: Bank.panel, radius: 12)
 
         add(Bank.vstack([big, edit], spacing: 4, alignment: .center), space: 28)
         add(summary, space: 20)
@@ -308,10 +304,8 @@ private final class RecipientRow: UIView {
     init(contact: WalletStore.Contact?, store: WalletStore, onTap: @escaping () -> Void) {
         self.onTap = onTap
         super.init(frame: .zero)
-        backgroundColor = .white
+        backgroundColor = Bank.panel
         layer.cornerRadius = 12
-        layer.borderWidth = 1
-        layer.borderColor = Bank.line.cgColor
 
         let avatar = InitialsView(contact?.initials ?? "?", size: 40)
         let name = Bank.label(contact?.name ?? "Choose a contact", .bold, 15, color: Bank.text)

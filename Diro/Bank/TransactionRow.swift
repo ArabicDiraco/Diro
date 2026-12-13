@@ -22,7 +22,7 @@ final class TransactionRow: UIView {
         case .transfer: icon = "paperplane"
         }
         let badge = UIView()
-        badge.backgroundColor = incoming ? Bank.greenSoft : Bank.panel
+        badge.backgroundColor = incoming ? Bank.greenSoft : Bank.blueSoft
         badge.layer.cornerRadius = 20
         let iv = UIImageView(image: Bank.symbol(icon, 15))
         iv.tintColor = incoming ? Bank.green : Bank.ink
