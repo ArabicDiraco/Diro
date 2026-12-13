@@ -120,7 +120,8 @@ After sign-in the app opens five tabs, Home, Payments, Activity, Cards and Profi
 (`Bank/BankTabs.swift`):
 
 - **Home** (`HomeViewController`, see `docs/home.png`): a blue gradient top with the person's
-  initials, "Good morning" and name; the available balance; *Add money*,
+  initials, "Good morning" and name, and a bell at the top right (opens Notifications, with a red badge
+  counting the new ones); the available balance; *Add money*,
   *Withdraw* and a *•••* menu. Below it a white panel with rounded top corners: quick actions
   (*Pay a link*, *Card details* opens the Cards tab, *Lock card* locks the main card, *New card*,
   *Activity* opens the Activity tab), and *Savings accounts* (a list with a round + button: each account

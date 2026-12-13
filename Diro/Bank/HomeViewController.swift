@@ -14,6 +14,8 @@ final class HomeViewController: UIViewController {
     private let sheet = UIView()
     private let balanceLabel = UILabel()
     private let lockAction = CircleAction(title: "Lock card", icon: "lock")
+    private let bell = UIButton(type: .system)
+    private let bellBadge = UILabel()
     private let savingsList = Bank.vstack([], spacing: 0)
     /// The card Lock card acts on: the main (first) card.
     private let currentCard = 0
@@ -101,6 +103,7 @@ final class HomeViewController: UIViewController {
         hug.isActive = true
 
         NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: WalletStore.didChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(updateBell), name: ProfileStore.didChange, object: nil)
         refresh()
     }
 
@@ -133,7 +136,33 @@ final class HomeViewController: UIViewController {
         who.accessibilityLabel = "\(greeting.text ?? ""), \(name.text ?? "")"
         who.accessibilityTraits = .header
 
-        let top = Bank.hstack([avatar, who, UIView()], spacing: 12)
+        // Bell, top right: opens Notifications; the badge counts the new ones.
+        bell.setImage(Bank.symbol("icon-bell", 18), for: .normal)
+        bell.tintColor = Bank.ink
+        bell.backgroundColor = .white
+        bell.layer.cornerRadius = 23
+        bell.widthAnchor.constraint(equalToConstant: 46).isActive = true
+        bell.heightAnchor.constraint(equalToConstant: 46).isActive = true
+        bell.addAction(UIAction { [weak self] _ in
+            self?.navigationController?.pushViewController(NotificationsViewController(), animated: true)
+        }, for: .touchUpInside)
+        bellBadge.font = Bank.font(.bold, 11, .caption2)
+        bellBadge.textColor = .white
+        bellBadge.textAlignment = .center
+        bellBadge.backgroundColor = Bank.red
+        bellBadge.layer.cornerRadius = 9
+        bellBadge.clipsToBounds = true
+        bellBadge.translatesAutoresizingMaskIntoConstraints = false
+        bell.addSubview(bellBadge)
+        NSLayoutConstraint.activate([
+            bellBadge.heightAnchor.constraint(equalToConstant: 18),
+            bellBadge.widthAnchor.constraint(greaterThanOrEqualToConstant: 18),
+            bellBadge.topAnchor.constraint(equalTo: bell.topAnchor, constant: -2),
+            bellBadge.trailingAnchor.constraint(equalTo: bell.trailingAnchor, constant: 2),
+        ])
+        updateBell()
+
+        let top = Bank.hstack([avatar, who, UIView(), bell], spacing: 12)
 
         // Balance
         let caption = Bank.label("Available balance", .semibold, 14, color: UIColor.white.withAlphaComponent(0.85))
@@ -338,6 +367,13 @@ final class HomeViewController: UIViewController {
     }
 
     // MARK: Data
+
+    @objc private func updateBell() {
+        let unread = ProfileStore.shared.unreadCount
+        bellBadge.text = unread > 9 ? "9+" : "\(unread)"
+        bellBadge.isHidden = unread == 0
+        bell.accessibilityLabel = unread == 0 ? "Notifications" : "Notifications, \(unread) new"
+    }
 
     @objc private func refresh() {
         let amount = NSMutableAttributedString(string: store.currency + " ", attributes: [
