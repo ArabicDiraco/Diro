@@ -37,7 +37,7 @@ final class StackReplyTests: XCTestCase {
         let cancelled = try decode(BankingDTO.Transfer.self, #"{{transfer-cancelled}}"#)
         XCTAssertEqual(cancelled.statusHistory.current, .cancelled)
         XCTAssertEqual(cancelled.statusHistory.events.map(\.status), [.created, .screening, .cancelled])
-        XCTAssertEqual(done.statusHistory.events.map(\.status), TransferStatus.steps(for: .book))
+        XCTAssertEqual(done.statusHistory.events.map(\.status), [.created, .screening, .processing, .completed])
         XCTAssertEqual(TransferStatus(backend: cancelled.history?.first?.toStatus ?? ""), .screening)
         let page = try decode(BankingDTO.Page<BankingDTO.Transfer>.self, #"{{transfers}}"#)
         XCTAssertEqual(page.items.count, 2)

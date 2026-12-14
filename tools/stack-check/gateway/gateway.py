@@ -177,6 +177,7 @@ class Api(BaseHTTPRequestHandler):
         amt = minor(t['amount'])
         ledger('POST', '/transactions', {'reference': t['reference'] + '-S', 'postings': [{'source': f"transit:{t['id'][:8]}", 'destination': accounts[dest]['address'],
                'amount': amt, 'asset': ASSET(t['currency'])}], 'metadata': {'kind': 'transfer', 'transferId': t['id'], 'description': t['description'] or 'Transfer'}})
+        event(t, 'processing')  # Diro does not allow screening -> completed (StatusHistory), so processing comes first
         event(t, 'completed')
 
     def fineract_view(self, ref, path):

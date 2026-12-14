@@ -74,8 +74,9 @@ built from its source at tag v2.4.19. PostgreSQL 16 served as the database for F
 1. **UUIDs come from Diro in upper case.** Swift's `uuidString` gives `1CF4CA95-…`, so the backend must compare
    IDs without regard to case. The first gateway run missed this, and the activity filter came back empty.
 2. **Follow Diro's status rules.** Diro allows cancelling only in *created*, *screening* or *awaiting approval*
-   (`TransferStatus.canCancel`). It ignores moves it does not allow, such as *processing* → *cancelled*. For a
-   Diro-to-Diro transfer the steps are *created → screening → completed*.
+   (`TransferStatus.canCancel`). It ignores moves it does not allow, such as *processing* → *cancelled*, and also
+   *screening* → *completed*. So even an instant Diro-to-Diro transfer must go *created → screening → processing →
+   completed* (CI caught this; the status page still shows the shorter list from `TransferStatus.steps`).
 3. **Money in flight goes to a transit account**, not straight to the receiver. The first run booked it straight
    across, so after a cancel the receiver saw +100 and then −100.
 4. **The customer comes from the token, not only from the URL.** The backend must check that `{ref}` in the path
