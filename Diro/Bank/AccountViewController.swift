@@ -574,7 +574,7 @@ final class LinkedAccountsViewController: AccountScreen {
 
     override func render() {
         let rows: [UIView] = store.linkedAccounts.map { account -> UIView in
-            let tag: UIView? = account.isDefault ? TagLabel("Default") : nil
+            let tag: UIView? = account.isDefault ? TagLabel("Default", .info) : nil
             var row: AccountRow!
             row = AccountRow(icon: "building.columns", title: account.name, detail: "\(account.bank) · •••• \(account.last4)",
                              trailing: tag) { [weak self] in self?.options(for: account, from: row) }
@@ -631,26 +631,6 @@ final class LinkedAccountsViewController: AccountScreen {
         })
         present(alert, animated: true)
     }
-}
-
-/// A small blue tag ("Default").
-private final class TagLabel: UIView {
-    init(_ text: String) {
-        super.init(frame: .zero)
-        backgroundColor = Bank.blueSoft
-        layer.cornerRadius = 8
-        let l = Bank.label(text, .semibold, 11, color: Bank.blue, style: .caption2)
-        l.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(l)
-        NSLayoutConstraint.activate([
-            l.topAnchor.constraint(equalTo: topAnchor, constant: 3),
-            l.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -3),
-            l.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-            l.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
-        ])
-    }
-
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 }
 
 // MARK: - Limits
