@@ -128,6 +128,9 @@ enum Localizer {
     private static func swizzle() {
         swap(UILabel.self, #selector(setter: UILabel.text), #selector(UILabel.diro_setText(_:)))
         swap(UILabel.self, #selector(setter: UILabel.attributedText), #selector(UILabel.diro_setAttributedText(_:)))
+        // Buttons too, so they are measured with the translated title, not the English one.
+        swap(UIButton.self, #selector(UIButton.setTitle(_:for:)), #selector(UIButton.diro_setTitle(_:for:)))
+        swap(UIButton.self, #selector(UIButton.setAttributedTitle(_:for:)), #selector(UIButton.diro_setAttributedTitle(_:for:)))
         swap(UIViewController.self, #selector(setter: UIViewController.title), #selector(UIViewController.diro_setTitle(_:)))
         swap(UINavigationItem.self, #selector(setter: UINavigationItem.title), #selector(UINavigationItem.diro_setTitle(_:)))
         swap(UIBarItem.self, #selector(setter: UIBarItem.title), #selector(UIBarItem.diro_setTitle(_:)))
@@ -154,6 +157,15 @@ func L(_ text: String) -> String { Localizer.translate(text) }
 extension UILabel {
     @objc func diro_setText(_ text: String?) { diro_setText(text.map(Localizer.translate)) }
     @objc func diro_setAttributedText(_ text: NSAttributedString?) { diro_setAttributedText(text.map(Localizer.translate)) }
+}
+
+extension UIButton {
+    @objc func diro_setTitle(_ title: String?, for state: UIControl.State) {
+        diro_setTitle(title.map(Localizer.translate), for: state)
+    }
+    @objc func diro_setAttributedTitle(_ title: NSAttributedString?, for state: UIControl.State) {
+        diro_setAttributedTitle(title.map(Localizer.translate), for: state)
+    }
 }
 
 extension UIViewController {
