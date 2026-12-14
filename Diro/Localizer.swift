@@ -132,8 +132,8 @@ enum Localizer {
         swap(UINavigationItem.self, #selector(setter: UINavigationItem.title), #selector(UINavigationItem.diro_setTitle(_:)))
         swap(UIBarItem.self, #selector(setter: UIBarItem.title), #selector(UIBarItem.diro_setTitle(_:)))
         swap(UITextField.self, #selector(setter: UITextField.placeholder), #selector(UITextField.diro_setPlaceholder(_:)))
-        swap(UIView.self, #selector(setter: UIView.accessibilityLabel), #selector(UIView.diro_setAccessibilityLabel(_:)))
-        swap(UIView.self, #selector(setter: UIView.accessibilityHint), #selector(UIView.diro_setAccessibilityHint(_:)))
+        swap(UIView.self, NSSelectorFromString("setAccessibilityLabel:"), #selector(UIView.diro_setAccessibilityLabel(_:)))
+        swap(UIView.self, NSSelectorFromString("setAccessibilityHint:"), #selector(UIView.diro_setAccessibilityHint(_:)))
     }
 
     private static func swap(_ cls: AnyClass, _ original: Selector, _ replacement: Selector) {
