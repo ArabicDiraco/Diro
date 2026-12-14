@@ -260,6 +260,9 @@ beneficiaries and transfers abroad go to `/api/v1/banking` (`Bank/BankingAPI.swi
 debits and requests between users have no backend endpoints yet. What the backend and a licensed partner must do
 (KYC/AML, sanctions screening, monitoring, ledger, reconciliation, audit, card issuing, payment rails, licences):
 [`docs/BACKEND-AND-COMPLIANCE.md`](docs/BACKEND-AND-COMPLIANCE.md).
+Apache Fineract, Formance Ledger, Keycloak and Apache Kafka were checked against Diro's banking API (75 of 75
+checks passed, behind a test gateway; cards, FX rates, screening and payment rails are not in them):
+[`docs/BACKEND-STACK-CHECK.md`](docs/BACKEND-STACK-CHECK.md).
 
 Verification, security, notification and support data lives in `Bank/ProfileStore.swift` (sample data in
 memory; only the app lock and notification choices are saved on the phone).
