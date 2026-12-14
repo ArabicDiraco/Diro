@@ -42,12 +42,14 @@ jobs:
       - name: Build Diro for the simulator
         run: |
           set -o pipefail
+          # A scheme (made automatically for the Diro target) builds the local Swift package too; -target doesn't.
           xcodebuild build \
             -project Diro.xcodeproj \
-            -target Diro \
+            -scheme Diro \
             -configuration Debug \
-            -sdk iphonesimulator \
-            -arch arm64 \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
             CODE_SIGNING_ALLOWED=NO \
             | tee build.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
