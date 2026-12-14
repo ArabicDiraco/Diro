@@ -367,6 +367,20 @@ Night, Sunset, Oasis, Desert, Graphite) or their own photo (More → Change back
 picker, so no photo library permission is asked. It is made smaller, kept only on the phone in the
 app's folder with file protection, and never uploaded (`Diro/Bank/HomeBackground.swift`).
 
+## Languages
+
+Diro is in **English, Arabic, French, Dutch and Spanish**. iOS picks the language: the phone's own
+language, or iPhone Settings → Diro → Language (Profile → Language opens that page). Arabic is
+shown right to left, with arrows and chevrons mirrored.
+
+The text in the code stays English. The translations are in
+`Diro/Resources/<ar|fr|nl|es>.lproj/Localizable.strings`, with the English text as the key, and
+`Diro/Localizer.swift` swaps them in when text is shown (labels, buttons, titles, tabs, alerts,
+placeholders and VoiceOver labels). Text with a value in it uses `%@` in the key, for example
+`"%@ waiting" = "%@ en attente";`; `%2$@` puts the values in another order. New English text
+on screen needs a line in each of the four files, or it stays English. PDFs (statements,
+receipts) stay English for now.
+
 ## Tests and CI
 
 `Packages/DiracoKit` holds `DiroBanking`, the money logic without UI (amounts, IBAN/BIC, exchange

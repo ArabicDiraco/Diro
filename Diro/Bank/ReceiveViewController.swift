@@ -51,7 +51,7 @@ final class ReceiveViewController: AccountScreen, UITextFieldDelegate {
         link.textAlignment = .center
         let copy = SmallButton("Copy link") { [weak self] b in self?.copy(url.absoluteString, button: b) }
         let shareButton = SmallButton("Share") { [weak self] b in
-            self?.share(["Pay me with Diro: \(url.absoluteString)", url], from: b)
+            self?.share([L("Pay me with Diro: \(url.absoluteString)"), url], from: b)
         }
         let hero = PanelView(Bank.vstack([
             title, qrCard, link, Bank.hstack([copy, shareButton], spacing: 8),
@@ -118,7 +118,7 @@ final class ReceiveViewController: AccountScreen, UITextFieldDelegate {
         }
         view.endEditing(true)
         let url = service.payURL(amount: amount)
-        share(["Please pay me \(store.currency) \(store.amount(amount)) with Diro: \(url.absoluteString)", url], from: source)
+        share([L("Please pay me \(store.currency) \(store.amount(amount)) with Diro: \(url.absoluteString)"), url], from: source)
     }
 
     private func confirmNewLink() {

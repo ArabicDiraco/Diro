@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		D10000000000000000000B01 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F01 /* AppDelegate.swift */; };
+		D10000000000000000000B85 /* Localizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F85 /* Localizer.swift */; };
+		D10000000000000000000B86 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000A86 /* Localizable.strings */; };
 		D10000000000000000000B02 /* DiroEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F02 /* DiroEngine.swift */; };
 		D10000000000000000000B05 /* DiroCore.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F05 /* DiroCore.cpp */; };
 		D10000000000000000000B07 /* DiroCoreBridge.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F07 /* DiroCoreBridge.cpp */; };
@@ -71,6 +73,12 @@
 
 /* Begin PBXFileReference section */
 		D10000000000000000000F01 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		D10000000000000000000F85 /* Localizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localizer.swift; sourceTree = "<group>"; };
+		D1000000000000000000F870 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		D1000000000000000000F880 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		D1000000000000000000F890 /* nl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nl; path = nl.lproj/Localizable.strings; sourceTree = "<group>"; };
+		D1000000000000000000F900 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
+		D1000000000000000000F910 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Localizable.strings; sourceTree = "<group>"; };
 		D10000000000000000000F02 /* DiroEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiroEngine.swift; sourceTree = "<group>"; };
 		D10000000000000000000F03 /* Diro-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Diro-Bridging-Header.h"; sourceTree = "<group>"; };
 		D10000000000000000000F04 /* DiroCore.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = DiroCore.hpp; sourceTree = "<group>"; };
@@ -169,6 +177,7 @@
 			isa = PBXGroup;
 			children = (
 				D10000000000000000000F01 /* AppDelegate.swift */,
+				D10000000000000000000F85 /* Localizer.swift */,
 				D10000000000000000000F02 /* DiroEngine.swift */,
 				D10000000000000000000F15 /* DiracoServices.swift */,
 				D10000000000000000000A07 /* Onboarding */,
@@ -242,6 +251,7 @@
 				D10000000000000000000F22 /* Assets.xcassets */,
 				D10000000000000000000A09 /* Fonts */,
 				D10000000000000000000F51 /* Video */,
+				D10000000000000000000A86 /* Localizable.strings */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -364,6 +374,10 @@
 			knownRegions = (
 				en,
 				Base,
+				ar,
+				fr,
+				nl,
+				es,
 			);
 			mainGroup = D10000000000000000000A00;
 			packageReferences = (
@@ -389,6 +403,7 @@
 				D10000000000000000000B32 /* PlusJakartaSans-Regular.ttf in Resources */,
 				D10000000000000000000B33 /* PlusJakartaSans-Bold.ttf in Resources */,
 				D10000000000000000000B51 /* Video in Resources */,
+				D10000000000000000000B86 /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -427,6 +442,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D10000000000000000000B01 /* AppDelegate.swift in Sources */,
+				D10000000000000000000B85 /* Localizer.swift in Sources */,
 				D10000000000000000000B02 /* DiroEngine.swift in Sources */,
 				D10000000000000000000B08 /* DiracoServices.swift in Sources */,
 				D10000000000000000000B20 /* OnboardingViewController.swift in Sources */,
@@ -480,6 +496,21 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		D10000000000000000000A86 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				D1000000000000000000F870 /* en */,
+				D1000000000000000000F880 /* fr */,
+				D1000000000000000000F890 /* nl */,
+				D1000000000000000000F900 /* es */,
+				D1000000000000000000F910 /* ar */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		D10000000000000000000C01 /* Debug */ = {

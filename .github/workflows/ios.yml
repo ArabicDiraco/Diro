@@ -53,6 +53,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tee build.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
+      - name: Check the translations (Arabic, French, Dutch, Spanish)
+        run: plutil -lint Diro/Resources/*.lproj/Localizable.strings
       - name: Screenshots on an iOS 26 simulator
         continue-on-error: true
         run: |
@@ -63,10 +65,13 @@ jobs:
           xcrun simctl install "$DEV" "$APP"
           BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
           mkdir -p shots
-          # name, screen, Home background
-          for shot in "Home Home blue" "Payments Payments blue" "Cards Cards blue" "HomeSunset Home sunset" "Background Background night"; do
+          # name, screen, Home background, language
+          for shot in "Home Home blue en" "Payments Payments blue en" "Cards Cards blue en" "HomeSunset Home sunset en" \
+                      "Background Background night en" "Home-ar Home blue ar" "Payments-ar Payments blue ar" \
+                      "Cards-fr Cards blue fr" "Profile-nl Profile blue nl" "Home-es Home oasis es"; do
             set -- $shot
-            xcrun simctl launch --terminate-running-process "$DEV" "$BID" -DiroScreenshot $2 -DiroHomeBackground $3
+            xcrun simctl launch --terminate-running-process "$DEV" "$BID" -DiroScreenshot $2 -DiroHomeBackground $3 \
+              -AppleLanguages "($4)" -AppleLocale "$4_AE"
             sleep 8
             xcrun simctl io "$DEV" screenshot "shots/$1.png"
             sips -Z 900 "shots/$1.png" --out "shots/$1.png" >/dev/null

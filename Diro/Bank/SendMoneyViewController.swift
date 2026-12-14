@@ -228,7 +228,7 @@ final class SendMoneyViewController: UIViewController, UITextFieldDelegate {
     private func summaryLine(_ title: String, _ value: String) -> UIView {
         let t = Bank.label(title, .regular, 14, color: Bank.muted)
         let v = Bank.label(value, .bold, 14, color: Bank.text, lines: 2)
-        v.textAlignment = .right
+        v.textAlignment = Bank.trailing
         t.setContentHuggingPriority(.required, for: .horizontal)
         let row = Bank.hstack([t, v], spacing: 12, alignment: .firstBaseline)
         row.isAccessibilityElement = true

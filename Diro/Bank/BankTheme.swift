@@ -47,6 +47,11 @@ enum Bank {
             ?? UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: size, weight: weight))
     }
 
+    /// Text on the trailing side: right in English, left in Arabic.
+    static var trailing: NSTextAlignment {
+        UIApplication.shared.userInterfaceLayoutDirection == .rightToLeft ? .left : .right
+    }
+
     static func vstack(_ views: [UIView], spacing: CGFloat = 0, alignment: UIStackView.Alignment = .fill) -> UIStackView {
         let s = UIStackView(arrangedSubviews: views)
         s.axis = .vertical

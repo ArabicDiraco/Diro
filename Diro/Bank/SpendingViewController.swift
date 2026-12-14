@@ -41,7 +41,8 @@ final class SpendingViewController: AccountScreen {
         } else {
             let diff = sum - sumBefore
             compare = diff == 0 ? "The same as the month before."
-                : "\(store.currency) \(store.amount(abs(diff))) \(diff < 0 ? "less" : "more") than the month before."
+                : diff < 0 ? "\(store.currency) \(store.amount(abs(diff))) less than the month before."
+                : "\(store.currency) \(store.amount(abs(diff))) more than the month before."
         }
         let hero = Bank.vstack([
             Bank.label("Spent in \(f.string(from: month(monthsBack)))", .semibold, 13, color: Bank.blue, style: .footnote),

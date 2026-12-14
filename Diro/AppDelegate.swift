@@ -15,6 +15,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     ) -> Bool {
         // Onboarding (Onboarding/), then sign-in (Login/), then the bank screens (Bank/).
         // Someone already signed in on this device goes straight to the bank screens.
+        Localizer.start()   // English, Arabic, French, Dutch or Spanish, as chosen in iPhone Settings
         BrandFonts.register()
         let window = UIWindow(frame: UIScreen.main.bounds)
         #if DEBUG

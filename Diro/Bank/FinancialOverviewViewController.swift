@@ -112,8 +112,11 @@ final class FinancialOverviewViewController: AccountScreen {
         let average = Cashflow.averageSpending(series)
         if average > 0, summary.spending > 0 {
             let diff = NSDecimalNumber(decimal: (summary.spending - average) / average * 100).doubleValue
-            let words = abs(diff) < 5 ? "about the same as" : "\(Int(abs(diff).rounded()))% \(diff < 0 ? "below" : "above")"
-            add(MoneyUI.footnote("Spending is \(words) your 6-month average of \(currency) \(store.amount(average))."), 24)
+            let percent = Int(abs(diff).rounded()), avg = store.amount(average)
+            let text = abs(diff) < 5 ? "Spending is about the same as your 6-month average of \(currency) \(avg)."
+                : diff < 0 ? "Spending is \(percent)% below your 6-month average of \(currency) \(avg)."
+                : "Spending is \(percent)% above your 6-month average of \(currency) \(avg)."
+            add(MoneyUI.footnote(text), 24)
         } else {
             add(UIView(), 24)
         }

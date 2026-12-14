@@ -285,6 +285,14 @@ final class ProfileViewController: AccountScreen {
             AccountRow(icon: "icon-contacts", title: "Help and support", detail: "Chat, tickets, report fraud",
                        onTap: { [weak self] in self?.navigationController?.pushViewController(SupportViewController(), animated: true) }),
         ]), 24)
+        // iOS keeps the app's language: iPhone Settings → Diro → Language.
+        let lang = Localizer.language
+        let languageName = Locale(identifier: lang).localizedString(forLanguageCode: lang)?.localizedCapitalized ?? lang
+        add(SoftGroup([
+            AccountRow(icon: "globe", title: "Language", detail: languageName,
+                       onTap: { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }),
+        ]), 8)
+        add(MoneyUI.footnote("Change the app language in iPhone Settings."), 24)
         add(SoftGroup([
             AccountRow(icon: "arrow.up.right", title: "Account settings", detail: "On auth.diraco.com",
                        onTap: { [weak self] in self?.present(SFSafariViewController(url: DiracoServices.authSiteURL), animated: true) }),

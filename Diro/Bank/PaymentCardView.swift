@@ -42,7 +42,7 @@ final class PaymentCardView: UIView {
         }
 
         wordmark.contentMode = .scaleAspectFit
-        kindLabel.textAlignment = .right
+        kindLabel.textAlignment = Bank.trailing
         numberLabel.adjustsFontForContentSizeCategory = false
         let number = Bank.hstack([numberLabel, lockBadge], spacing: 8)
 

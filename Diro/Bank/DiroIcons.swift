@@ -6,6 +6,9 @@ import UIKit
 /// Apple Pay logo, which must stay Apple's) still use SF Symbols.
 enum DiroIcons {
     /// SF Symbol name → icon in the asset catalog.
+    /// Icons that point somewhere: mirrored in Arabic.
+    private static let directional: Set<String> = ["icon-arrow-right", "icon-chevron-right"]
+
     static let names: [String: String] = [
         "house": "icon-home", "house.fill": "icon-home",
         "arrow.up.arrow.down": "icon-activity",
@@ -46,9 +49,11 @@ enum DiroIcons {
         if let cached = cache.object(forKey: key) { return cached }
         guard let vector = UIImage(named: asset) else { return nil }
         let size = CGSize(width: side, height: side)
-        let image = UIGraphicsImageRenderer(size: size).image { _ in
+        let drawn = UIGraphicsImageRenderer(size: size).image { _ in
             vector.draw(in: CGRect(origin: .zero, size: size))
         }.withRenderingMode(.alwaysTemplate)
+        // Arrows and chevrons point the other way in right-to-left languages.
+        let image = directional.contains(asset) ? drawn.imageFlippedForRightToLeftLayoutDirection() : drawn
         cache.setObject(image, forKey: key)
         return image
     }
