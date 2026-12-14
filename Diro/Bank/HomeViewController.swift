@@ -143,6 +143,7 @@ final class HomeViewController: UIViewController {
         bell.layer.cornerRadius = 23
         bell.widthAnchor.constraint(equalToConstant: 46).isActive = true
         bell.heightAnchor.constraint(equalToConstant: 46).isActive = true
+        bell.useSystemGlass()
         bell.addAction(UIAction { [weak self] _ in
             self?.navigationController?.pushViewController(NotificationsViewController(), animated: true)
         }, for: .touchUpInside)
@@ -203,6 +204,7 @@ final class HomeViewController: UIViewController {
             UIAction(title: "Get a new card", image: Bank.symbol("plus.rectangle.on.rectangle", 15)) { [weak self] _ in self?.newCard() },
             UIAction(title: "All activity", image: Bank.symbol("list.bullet", 15)) { [weak self] _ in self?.seeAll() },
         ])
+        more.useSystemGlass()
         more.widthAnchor.constraint(equalToConstant: 46).isActive = true
         more.heightAnchor.constraint(equalToConstant: 46).isActive = true
         let buttons = Bank.hstack([add, withdraw, more], spacing: 10)
@@ -255,6 +257,7 @@ final class HomeViewController: UIViewController {
         add.addTarget(self, action: #selector(newGoal), for: .touchUpInside)
         add.widthAnchor.constraint(equalToConstant: 40).isActive = true
         add.heightAnchor.constraint(equalToConstant: 40).isActive = true
+        add.useSystemGlass(tint: Bank.text)
         return Bank.hstack([label, UIView(), add], spacing: 8)
     }
 
@@ -539,6 +542,7 @@ private final class HeaderButton: UIButton {
         c.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12)
         configuration = c
         configurationUpdateHandler = { b in b.alpha = b.isHighlighted ? 0.85 : 1 }
+        useSystemGlass(prominent: filled, tint: Bank.ink)
         heightAnchor.constraint(equalToConstant: 46).isActive = true
     }
 
@@ -572,12 +576,16 @@ private final class CircleAction: UIControl {
 
     init(title: String, icon: String) {
         super.init(frame: .zero)
-        let circle = UIView()
-        circle.backgroundColor = Bank.blueSoft
+        // iOS 26: a clear Liquid Glass circle drawn by iOS; before: a soft blue circle.
+        let circle = Bank.glassCircle(tint: nil) ?? UIView()
+        if !(circle is UIVisualEffectView) { circle.backgroundColor = Bank.blueSoft }
         circle.layer.cornerRadius = 28
+        circle.layer.cornerCurve = .continuous
+        circle.clipsToBounds = true
+        circle.isUserInteractionEnabled = false
         iconView.tintColor = Bank.blue
         iconView.translatesAutoresizingMaskIntoConstraints = false
-        circle.addSubview(iconView)
+        ((circle as? UIVisualEffectView)?.contentView ?? circle).addSubview(iconView)
         caption.textAlignment = .center
         caption.numberOfLines = 2
         let stack = Bank.vstack([circle, caption], spacing: 8, alignment: .center)

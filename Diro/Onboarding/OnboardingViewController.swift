@@ -62,6 +62,7 @@ final class OnboardingViewController: UIViewController {
         config.baseForegroundColor = .white
         config.cornerStyle = .capsule
         nextButton.configuration = config
+        nextButton.useSystemGlass(prominent: true, tint: Palette.ink)
         nextButton.addTarget(self, action: #selector(nextTapped), for: .touchUpInside)
 
         text.addArrangedSubview(headline)

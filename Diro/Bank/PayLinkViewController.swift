@@ -45,6 +45,7 @@ final class PayLinkViewController: UIViewController, AVCaptureMetadataOutputObje
         close.tintColor = Bank.text
         close.accessibilityLabel = "Close"
         close.addAction(UIAction { [weak self] _ in self?.dismiss(animated: true) }, for: .touchUpInside)
+        close.useSystemGlass(tint: Bank.text)
 
         let hint = Bank.label("Point your camera at a Diraco Pay QR code.", .regular, 14, color: Bank.muted, lines: 0)
         hint.textAlignment = .center

@@ -88,6 +88,7 @@ final class LookAheadViewController: UIViewController {
         b.accessibilityLabel = label
         b.widthAnchor.constraint(equalToConstant: 44).isActive = true
         b.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        b.useSystemGlass(tint: Bank.text)
         return b
     }
 }

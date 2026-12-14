@@ -83,6 +83,7 @@ final class NotificationsViewController: AccountScreen {
         c.attributedTitle = AttributedString(title, attributes: AttributeContainer([.font: Bank.font(.semibold, 13, .footnote)]))
         c.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 14, bottom: 6, trailing: 14)
         let b = UIButton(configuration: c, primaryAction: UIAction { _ in action() })
+        b.useSystemGlass(prominent: selected, tint: Bank.ink)
         b.accessibilityTraits = selected ? [.button, .selected] : .button
         return b
     }

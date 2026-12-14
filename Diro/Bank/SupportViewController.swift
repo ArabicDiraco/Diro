@@ -345,6 +345,7 @@ final class ChatViewController: UIViewController, UITextFieldDelegate {
         send.addAction(UIAction { [weak self] _ in self?.sendTapped() }, for: .touchUpInside)
         send.widthAnchor.constraint(equalToConstant: 40).isActive = true
         send.heightAnchor.constraint(equalToConstant: 40).isActive = true
+        send.useSystemGlass(prominent: true, tint: Bank.ink)
         let input = PanelView(Bank.hstack([field, send], spacing: 8), padding: 6, color: Bank.panel, radius: 26)
         input.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(input)

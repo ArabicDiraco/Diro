@@ -276,6 +276,8 @@ final class PillButton: UIButton {
             button.configuration = c
             button.alpha = button.isEnabled ? 1 : 0.7
         }
+        // iOS 26: Apple's filled glass button in navy.
+        useSystemGlass(prominent: true, tint: AuthColors.navy)
         heightAnchor.constraint(greaterThanOrEqualToConstant: 52).isActive = true
     }
 

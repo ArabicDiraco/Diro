@@ -47,6 +47,7 @@ final class SendMoneyViewController: UIViewController, UITextFieldDelegate {
         close.tintColor = Bank.text
         close.accessibilityLabel = "Close"
         close.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
+        close.useSystemGlass(tint: Bank.text)
         titleLabel.textAlignment = .center
         titleLabel.accessibilityTraits = .header
         let bar = UIView()
@@ -166,7 +167,9 @@ final class SendMoneyViewController: UIViewController, UITextFieldDelegate {
         c.background.strokeColor = Bank.ink.withAlphaComponent(0.5)
         c.background.strokeWidth = 1
         c.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12)
-        return UIButton(configuration: c, primaryAction: UIAction { _ in action() })
+        let b = UIButton(configuration: c, primaryAction: UIAction { _ in action() })
+        b.useSystemGlass()
+        return b
     }
 
     @objc private func amountChanged() {
