@@ -33,7 +33,20 @@ dotnet publish "$PROJECT" -c "$CONFIG" -r "$RID" \
   -o "$PUBLISH_DIR" --nologo
 
 LIB="$PUBLISH_DIR/DiroManaged.a"
-[ -f "$LIB" ] || { echo "error: $LIB was not produced" >&2; exit 1; }
+if [ ! -f "$LIB" ]; then
+  # Newer SDKs (runtime-pack NativeAOT) can leave the static library in obj/ or name it libDiroManaged.a.
+  FOUND="$(find "$PUBLISH_DIR" "$SRCROOT/DiroManaged/obj" "$SRCROOT/DiroManaged/bin" -name '*DiroManaged*.a' 2>/dev/null | grep "$RID" | head -1 || true)"
+  [ -z "$FOUND" ] && FOUND="$(find "$PUBLISH_DIR" -name '*DiroManaged*.a' 2>/dev/null | head -1 || true)"
+  if [ -n "$FOUND" ]; then
+    cp "$FOUND" "$LIB"
+    echo "Using $FOUND"
+  else
+    echo "Publish folder:"; ls -la "$PUBLISH_DIR" || true
+    find "$SRCROOT/DiroManaged" -name '*.a' -o -name '*.dylib' 2>/dev/null | head -20 || true
+    echo "error: $LIB was not produced" >&2
+    exit 1
+  fi
+fi
 
 # Paths to the NativeAOT runtime libraries, written by the csproj.
 ILC_SDK="$(sed -n 's/^IlcSdkPath=//p' "$PUBLISH_DIR/ilc-paths.txt")"

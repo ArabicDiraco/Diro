@@ -55,7 +55,7 @@ jobs:
         if: failure()
         run: |
           echo "::group::C# (NativeAOT) script"
-          awk '/Build C# \(NativeAOT\)/{p=1} p&&n<200{print;n++}' build.log || true
+          awk '/Building C# library/{p=1} p&&n<200{print;n++}' build.log || true
           echo "::endgroup::"
           grep -n -E "error( |:)|fatal" build.log | head -80 || true
       - name: Upload build log
