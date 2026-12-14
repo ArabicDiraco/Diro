@@ -33,6 +33,7 @@
 		D10000000000000000000B55 /* PaymentsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F55 /* PaymentsViewController.swift */; };
 		D10000000000000000000B56 /* SendMoneyViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F56 /* SendMoneyViewController.swift */; };
 		D10000000000000000000B57 /* ContactsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F57 /* ContactsViewController.swift */; };
+		D10000000000000000000B84 /* HomeBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F84 /* HomeBackground.swift */; };
 		D10000000000000000000B78 /* BankSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F78 /* BankSync.swift */; };
 		D10000000000000000000B79 /* PaymentEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F79 /* PaymentEngine.swift */; };
 		D10000000000000000000B80 /* TransferStatusViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F80 /* TransferStatusViewController.swift */; };
@@ -102,6 +103,7 @@
 		D10000000000000000000F55 /* PaymentsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentsViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F56 /* SendMoneyViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendMoneyViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F57 /* ContactsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsViewController.swift; sourceTree = "<group>"; };
+		D10000000000000000000F84 /* HomeBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeBackground.swift; sourceTree = "<group>"; };
 		D10000000000000000000F78 /* BankSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankSync.swift; sourceTree = "<group>"; };
 		D10000000000000000000F79 /* PaymentEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentEngine.swift; sourceTree = "<group>"; };
 		D10000000000000000000F80 /* TransferStatusViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferStatusViewController.swift; sourceTree = "<group>"; };
@@ -275,6 +277,7 @@
 				D10000000000000000000F55 /* PaymentsViewController.swift */,
 				D10000000000000000000F56 /* SendMoneyViewController.swift */,
 				D10000000000000000000F57 /* ContactsViewController.swift */,
+				D10000000000000000000F84 /* HomeBackground.swift */,
 				D10000000000000000000F78 /* BankSync.swift */,
 				D10000000000000000000F79 /* PaymentEngine.swift */,
 				D10000000000000000000F80 /* TransferStatusViewController.swift */,
@@ -437,6 +440,7 @@
 				D10000000000000000000B55 /* PaymentsViewController.swift in Sources */,
 				D10000000000000000000B56 /* SendMoneyViewController.swift in Sources */,
 				D10000000000000000000B57 /* ContactsViewController.swift in Sources */,
+				D10000000000000000000B84 /* HomeBackground.swift in Sources */,
 				D10000000000000000000B78 /* BankSync.swift in Sources */,
 				D10000000000000000000B79 /* PaymentEngine.swift in Sources */,
 				D10000000000000000000B80 /* TransferStatusViewController.swift in Sources */,

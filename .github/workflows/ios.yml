@@ -63,11 +63,13 @@ jobs:
           xcrun simctl install "$DEV" "$APP"
           BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
           mkdir -p shots
-          for tab in Home Payments Cards; do
-            xcrun simctl launch --terminate-running-process "$DEV" "$BID" -DiroScreenshot $tab
+          # name, screen, Home background
+          for shot in "Home Home blue" "Payments Payments blue" "Cards Cards blue" "HomeSunset Home sunset" "Background Background night"; do
+            set -- $shot
+            xcrun simctl launch --terminate-running-process "$DEV" "$BID" -DiroScreenshot $2 -DiroHomeBackground $3
             sleep 8
-            xcrun simctl io "$DEV" screenshot "shots/$tab.png"
-            sips -Z 900 "shots/$tab.png" --out "shots/$tab.png" >/dev/null
+            xcrun simctl io "$DEV" screenshot "shots/$1.png"
+            sips -Z 900 "shots/$1.png" --out "shots/$1.png" >/dev/null
           done
           # Printed into the log so they can be read without downloading artifacts.
           for f in shots/*.png; do echo "SHOT-BEGIN $f"; base64 -i "$f" | fold -w 4000; echo "SHOT-END $f"; done

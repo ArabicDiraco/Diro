@@ -361,6 +361,12 @@ tinted glass circle, and the tab bar is the system's floating glass bar that shr
 On iOS 15–18 the same buttons stay flat. It all lives in `Bank.glass` / `Bank.glassCircle`
 (`Diro/Bank/BankTheme.swift`), guarded by `#available(iOS 26.0, *)`.
 
+**Home background.** People choose the top of Home themselves: six colour themes (Diraco blue,
+Night, Sunset, Oasis, Desert, Graphite) or their own photo (More → Change background, the
+"Home background" row, or touch and hold the top of Home). The photo comes from Apple's photo
+picker, so no photo library permission is asked. It is made smaller, kept only on the phone in the
+app's folder with file protection, and never uploaded (`Diro/Bank/HomeBackground.swift`).
+
 ## Tests and CI
 
 `Packages/DiracoKit` holds `DiroBanking`, the money logic without UI (amounts, IBAN/BIC, exchange

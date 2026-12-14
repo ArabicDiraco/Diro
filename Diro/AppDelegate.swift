@@ -27,6 +27,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             let tabs = BankTabBarController(user: nil) {}
             tabs.selectedIndex = ["Home", "Payments", "Activity", "Cards", "Profile"].firstIndex(of: shot) ?? 0
             window.rootViewController = tabs
+            if shot == "Background", let home = tabs.selectedViewController as? UINavigationController {
+                home.pushViewController(HomeBackgroundViewController(), animated: false)
+            }
         } else if let session = DiracoServices.auth?.currentSession {
             window.rootViewController = bank(user: session.user)
         } else {

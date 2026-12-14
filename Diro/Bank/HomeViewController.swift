@@ -10,7 +10,8 @@ final class HomeViewController: UIViewController {
     private let userName: String?
 
     private let scroll = UIScrollView()
-    private let header = HeaderGradientView()
+    private let header = HomeBackgroundView()
+    private let topFill = UIView()
     private let sheet = UIView()
     private let balanceLabel = UILabel()
     private let lockAction = CircleAction(title: "Lock card", icon: "lock")
@@ -38,8 +39,7 @@ final class HomeViewController: UIViewController {
         scroll.contentInsetAdjustmentBehavior = .never
         scroll.backgroundColor = .white
         // Pulling down shows more of the top colour, not white.
-        let topFill = UIView()
-        topFill.backgroundColor = HeaderGradientView.top
+        topFill.backgroundColor = HomeBackground.shared.topColor
 
         sheet.backgroundColor = .white
         sheet.layer.cornerRadius = 28
@@ -104,6 +104,9 @@ final class HomeViewController: UIViewController {
 
         NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: WalletStore.didChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(updateBell), name: ProfileStore.didChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(updateBackground), name: HomeBackground.didChange, object: nil)
+        // Touch and hold the top of Home to change its background.
+        header.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(changeBackground(_:))))
         refresh()
     }
 
@@ -203,6 +206,7 @@ final class HomeViewController: UIViewController {
             UIAction(title: "Card details", image: Bank.symbol("creditcard", 15)) { [weak self] _ in self?.cardDetails() },
             UIAction(title: "Get a new card", image: Bank.symbol("plus.rectangle.on.rectangle", 15)) { [weak self] _ in self?.newCard() },
             UIAction(title: "All activity", image: Bank.symbol("list.bullet", 15)) { [weak self] _ in self?.seeAll() },
+            UIAction(title: "Change background", image: Bank.symbol("photo", 15)) { [weak self] _ in self?.changeBackground() },
         ])
         more.useSystemGlass()
         more.widthAnchor.constraint(equalToConstant: 46).isActive = true
@@ -345,7 +349,8 @@ final class HomeViewController: UIViewController {
         let spending = optionRow("Financial overview", icon: "icon-activity") { [weak self] in
             self?.navigationController?.pushViewController(FinancialOverviewViewController(), animated: true)
         }
-        return Bank.vstack([bankAccount, currencies, spending, statements, lookAhead, notifications, security, help, account])
+        let background = optionRow("Home background", icon: "photo") { [weak self] in self?.changeBackground() }
+        return Bank.vstack([bankAccount, currencies, spending, statements, lookAhead, notifications, security, help, background, account])
     }
 
     private func optionRow(_ title: String, icon: String, action: @escaping () -> Void) -> UIView {
@@ -385,6 +390,16 @@ final class HomeViewController: UIViewController {
     }
 
     // MARK: Data
+
+    @objc private func updateBackground() {
+        header.apply()
+        topFill.backgroundColor = HomeBackground.shared.topColor
+    }
+
+    @objc private func changeBackground(_ press: UILongPressGestureRecognizer? = nil) {
+        if let press = press, press.state != .began { return }
+        navigationController?.pushViewController(HomeBackgroundViewController(), animated: true)
+    }
 
     @objc private func updateBell() {
         let unread = ProfileStore.shared.unreadCount
@@ -514,21 +529,6 @@ final class HomeViewController: UIViewController {
 }
 
 // MARK: - Parts of Home
-
-/// Deep brand blue at the top fading to light sky blue.
-private final class HeaderGradientView: UIView {
-    static let top = UIColor(hex: 0x1F4E96)
-    override class var layerClass: AnyClass { CAGradientLayer.self }
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        let g = layer as! CAGradientLayer
-        g.colors = [Self.top.cgColor, UIColor(hex: 0x2B6CB8).cgColor, UIColor(hex: 0x6295D1).cgColor, UIColor(hex: 0xB9D4EC).cgColor]
-        g.locations = [0, 0.3, 0.7, 1]
-    }
-
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-}
 
 /// Pill buttons on the blue: navy filled, or white with navy text.
 private final class HeaderButton: UIButton {
