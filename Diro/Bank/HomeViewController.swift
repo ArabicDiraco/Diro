@@ -175,7 +175,7 @@ final class HomeViewController: UIViewController {
         let add = HeaderButton(title: "Add money", filled: true)
         add.addTarget(self, action: #selector(addMoney), for: .touchUpInside)
         let withdraw = HeaderButton(title: "Withdraw", filled: false)
-        withdraw.addTarget(self, action: #selector(withdraw), for: .touchUpInside)
+        withdraw.addTarget(self, action: #selector(HomeViewController.withdraw), for: .touchUpInside)
         let more = UIButton(type: .system)
         more.setImage(Bank.symbol("ellipsis", 17, .bold), for: .normal)
         more.tintColor = Bank.ink
