@@ -17,7 +17,17 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // Someone already signed in on this device goes straight to the bank screens.
         BrandFonts.register()
         let window = UIWindow(frame: UIScreen.main.bounds)
-        if let session = DiracoServices.auth?.currentSession {
+        #if DEBUG
+        // Screenshots in CI: `-DiroScreenshot Home` (or Payments, Activity, Cards, Profile) opens the sandbox bank on that tab.
+        let shot = UserDefaults.standard.string(forKey: "DiroScreenshot")
+        #else
+        let shot: String? = nil
+        #endif
+        if let shot = shot {
+            let tabs = BankTabBarController(user: nil) {}
+            tabs.selectedIndex = ["Home", "Payments", "Activity", "Cards", "Profile"].firstIndex(of: shot) ?? 0
+            window.rootViewController = tabs
+        } else if let session = DiracoServices.auth?.currentSession {
             window.rootViewController = bank(user: session.user)
         } else {
             let onboarding = OnboardingViewController()

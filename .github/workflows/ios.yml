@@ -53,6 +53,24 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tee build.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
+      - name: Screenshots on an iOS 26 simulator
+        continue-on-error: true
+        run: |
+          APP=$(find build/Build/Products -name Diro.app -maxdepth 3 | head -1)
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in sorted(d.items(),reverse=True) if 'iOS-26' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$DEV"
+          xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" "$APP"
+          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          mkdir -p shots
+          for tab in Home Payments Cards; do
+            xcrun simctl launch --terminate-running-process "$DEV" "$BID" -DiroScreenshot $tab
+            sleep 8
+            xcrun simctl io "$DEV" screenshot "shots/$tab.png"
+            sips -Z 900 "shots/$tab.png" --out "shots/$tab.png" >/dev/null
+          done
+          # Printed into the log so they can be read without downloading artifacts.
+          for f in shots/*.png; do echo "SHOT-BEGIN $f"; base64 -i "$f" | fold -w 4000; echo "SHOT-END $f"; done
       - name: Show what failed
         if: failure()
         run: |
