@@ -27,9 +27,12 @@ OUT="${DIRO_DOTNET_OUT:?DIRO_DOTNET_OUT not set}"
 PUBLISH_DIR="$OUT/$RID"
 PROJECT="$SRCROOT/DiroManaged/DiroManaged.csproj"
 
+# Xcode exports TARGETNAME=Diro (and other build settings); MSBuild reads environment variables as properties,
+# so without this the C# output would be named after the app (Diro.a) instead of DiroManaged.a.
+unset TARGETNAME TARGET_NAME PRODUCT_NAME
 echo "Building C# library for $RID ($CONFIG)"
 dotnet publish "$PROJECT" -c "$CONFIG" -r "$RID" \
-  -p:PublishAot=true -p:PublishAotUsingRuntimePack=true -p:NativeLib=Static \
+  -p:PublishAot=true -p:PublishAotUsingRuntimePack=true -p:NativeLib=Static -p:TargetName=DiroManaged \
   -o "$PUBLISH_DIR" --nologo
 
 LIB="$PUBLISH_DIR/DiroManaged.a"
