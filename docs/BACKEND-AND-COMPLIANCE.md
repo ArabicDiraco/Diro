@@ -60,3 +60,40 @@ screens stay in the sandbox.
 - Never store ID photos, selfies, card numbers, CVVs or PINs. The card number comes from the issuer only after Face ID.
 - No money screen without "Sandbox" while the backend isn't connected.
 - Ask for the purpose of every transfer abroad; refuse until the beneficiary is cleared and the person is verified.
+
+## Sign-in security: what the auth API still needs
+
+Diraco Pay's auth API (`/api/v1/auth`) has sessions, refresh tokens and `POST /api/v1/users/me/security/revoke-all`
+(used by Security → *Sign out everywhere else*). It has **no user two-factor and no passkeys** yet; only staff TOTP
+exists (`/api/v1/diro/admin/mfa/...`). Until it does, the app sets up two-factor on the phone (secret in the Keychain,
+this device only) and keeps passkeys switched off (`DiracoServices.passkeyRelyingParty = nil`).
+
+Two-factor (TOTP, RFC 6238, 6 digits, 30 s, SHA-1, ±1 step):
+
+| Call | Body | Answer |
+|---|---|---|
+| `POST /api/v1/auth/mfa/totp/setup` (signed in) | – | `{ secret (base32), otpauthUri }` |
+| `POST /api/v1/auth/mfa/totp/confirm` | `{ code }` | `204`; turns it on, returns recovery codes once |
+| `POST /api/v1/auth/login` | as now | `{ mfaRequired: true, mfaToken }` when on |
+| `POST /api/v1/auth/mfa/verify` | `{ mfaToken, code }` | the usual tokens |
+| `DELETE /api/v1/auth/mfa/totp` | `{ code }` | `204` |
+
+The server keeps the secret encrypted, limits attempts, refuses a code used before, and writes each change to the audit log.
+
+Passkeys (WebAuthn, relying party `auth.diraco.com`; the site's apple-app-site-association lists the app under
+`webcredentials`, which `Diro.entitlements` already asks for):
+
+| Call | Body | Answer |
+|---|---|---|
+| `POST /api/v1/auth/passkeys/register/options` (signed in) | – | `{ challenge, userId, userName }` (base64url) |
+| `POST /api/v1/auth/passkeys/register` | `{ id, clientDataJSON, attestationObject }` | `204` |
+| `POST /api/v1/auth/passkeys/login/options` | – | `{ challenge }` |
+| `POST /api/v1/auth/passkeys/login` | `{ id, clientDataJSON, authenticatorData, signature, userHandle }` | the usual tokens |
+
+`PasskeyService` (Diro/Bank/SignInSecurity.swift) already speaks this; set `passkeyRelyingParty` and `authAPIBaseURL` to turn it on.
+
+## Still sandbox only
+
+Scheduled and repeating payments, direct debits and the Aani / UAEFTS / SWIFT rails have no backend endpoints yet;
+the app plays them in the sandbox (the payment engine moves a transfer through its steps on a timer). Budgets are kept
+on the phone.

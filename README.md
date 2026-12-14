@@ -348,9 +348,25 @@ see `Packages/DiracoKit/README.md` for why, and for the broker.
 
 ## Requirements
 
-- A Mac with Xcode 15 or later (the project uses a local Swift package)
+- A Mac with **Xcode 26** for Apple's iOS 26 design (Liquid Glass buttons and tab bar).
+  Xcode 15 or 16 still builds the app; it then keeps the flat look everywhere. iOS 15 or later on the phone.
 - The **.NET 10 SDK** from Microsoft: https://dotnet.microsoft.com/download
   (no .NET workloads needed; NativeAOT for iOS only runs on macOS)
+
+## Apple's iOS 26 design
+
+Built with Xcode 26 and running on iOS 26, Diro uses Apple's Liquid Glass: the main buttons are
+prominent glass in brand navy, secondary and small buttons clear glass, the round quick actions a
+tinted glass circle, and the tab bar is the system's floating glass bar that shrinks while you scroll.
+On iOS 15–18 the same buttons stay flat. It all lives in `Bank.glass` / `Bank.glassCircle`
+(`Diro/Bank/BankTheme.swift`), guarded by `#available(iOS 26.0, *)`.
+
+## Tests and CI
+
+`Packages/DiracoKit` holds `DiroBanking`, the money logic without UI (amounts, IBAN/BIC, exchange
+quotes, transfer rails and statuses, cashflow and budgets, recurrence, idempotency, one-time codes,
+the Diraco Pay banking types), with tests: `cd Packages/DiracoKit && swift test`.
+`.github/workflows/ios.yml` runs those tests and an unsigned simulator build on every push.
 
 ## Build and run
 
