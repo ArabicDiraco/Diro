@@ -184,9 +184,11 @@ func SmallButton(_ title: String, action: @escaping (UIButton) -> Void) -> UIBut
     c.baseForegroundColor = Bank.ink
     c.attributedTitle = AttributedString(title, attributes: AttributeContainer([.font: Bank.font(.semibold, 13, .footnote)]))
     c.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12)
-    return UIButton(configuration: c, primaryAction: UIAction { a in
+    let button = UIButton(configuration: c, primaryAction: UIAction { a in
         if let b = a.sender as? UIButton { action(b) }
     })
+    if let glass = Bank.glass(c, prominent: false, tint: Bank.ink, button: button) { button.configuration = glass }
+    return button
 }
 
 // MARK: - Your account (hub)

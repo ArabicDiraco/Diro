@@ -7,9 +7,14 @@ final class BankTabBarController: UITabBarController {
     init(user: DiracoUser?, onSignOut: @escaping () -> Void) {
         super.init(nibName: nil, bundle: nil)
         let appearance = UITabBarAppearance()
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = .white
-        appearance.shadowColor = Bank.line
+        if Bank.usesGlass {
+            // iOS 26: the system's floating glass tab bar; only the item colours are ours.
+            appearance.configureWithDefaultBackground()
+        } else {
+            appearance.configureWithOpaqueBackground()
+            appearance.backgroundColor = .white
+            appearance.shadowColor = Bank.line
+        }
         let item = UITabBarItemAppearance()
         let font = Bank.font(.semibold, 11, .caption2)
         item.normal.iconColor = Bank.muted
@@ -19,6 +24,12 @@ final class BankTabBarController: UITabBarController {
         appearance.stackedLayoutAppearance = item
         tabBar.standardAppearance = appearance
         tabBar.scrollEdgeAppearance = appearance
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            // The tab bar shrinks while you scroll down a list, as in Apple's own apps.
+            tabBarMinimizeBehavior = .onScrollDown
+        }
+        #endif
 
         viewControllers = [
             nav(HomeViewController(userName: user?.name ?? user?.username)),

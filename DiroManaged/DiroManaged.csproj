@@ -12,6 +12,8 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 
     <PublishAot>true</PublishAot>
+    <!-- iOS and the simulator: take the NativeAOT runtime from the runtime pack (newer SDKs refuse it otherwise, NETSDK1203). -->
+    <PublishAotUsingRuntimePack>true</PublishAotUsingRuntimePack>
     <NativeLib>Static</NativeLib>
     <InvariantGlobalization>true</InvariantGlobalization>
     <UseSystemResourceKeys>true</UseSystemResourceKeys>

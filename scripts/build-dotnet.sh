@@ -29,7 +29,7 @@ PROJECT="$SRCROOT/DiroManaged/DiroManaged.csproj"
 
 echo "Building C# library for $RID ($CONFIG)"
 dotnet publish "$PROJECT" -c "$CONFIG" -r "$RID" \
-  -p:PublishAot=true -p:NativeLib=Static \
+  -p:PublishAot=true -p:PublishAotUsingRuntimePack=true -p:NativeLib=Static \
   -o "$PUBLISH_DIR" --nologo
 
 LIB="$PUBLISH_DIR/DiroManaged.a"

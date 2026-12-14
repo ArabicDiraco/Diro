@@ -149,8 +149,8 @@ final class BankButton: UIButton {
             c.background.strokeWidth = 1
             c.background.backgroundColor = .white
         }
-        configuration = c
-        configurationUpdateHandler = { b in b.alpha = b.isEnabled ? (b.isHighlighted ? 0.85 : 1) : 0.4 }
+        configuration = Bank.glass(c, prominent: style == .filled, tint: Bank.ink, button: self) ?? c
+        configurationUpdateHandler = { b in b.alpha = b.isEnabled ? (b.isHighlighted && !Bank.usesGlass ? 0.85 : 1) : 0.4 }
         heightAnchor.constraint(greaterThanOrEqualToConstant: 46).isActive = true
     }
 
@@ -164,12 +164,16 @@ final class QuickActionButton: UIControl {
 
     init(title: String, icon: String) {
         super.init(frame: .zero)
-        let circle = UIView()
-        circle.backgroundColor = Bank.blue
+        // iOS 26: a tinted Liquid Glass circle that reacts to touch; before: a flat blue circle.
+        let circle = Bank.glassCircle(tint: Bank.blue) ?? UIView()
+        if !(circle is UIVisualEffectView) { circle.backgroundColor = Bank.blue }
         circle.layer.cornerRadius = 28
+        circle.layer.cornerCurve = .continuous
+        circle.clipsToBounds = true
+        circle.isUserInteractionEnabled = false
         iconView.tintColor = .white
         iconView.translatesAutoresizingMaskIntoConstraints = false
-        circle.addSubview(iconView)
+        ((circle as? UIVisualEffectView)?.contentView ?? circle).addSubview(iconView)
         caption.textAlignment = .center
         caption.numberOfLines = 2
         let stack = Bank.vstack([circle, caption], spacing: 8, alignment: .center)
@@ -199,6 +203,51 @@ final class QuickActionButton: UIControl {
         caption.text = title
         iconView.image = Bank.symbol(icon, 20)
         accessibilityLabel = title
+    }
+}
+
+// MARK: - Apple's design on iOS 26 (Liquid Glass)
+
+extension Bank {
+    /// True when the app is built with the iOS 26 SDK (Xcode 26) and runs on iOS 26 or later. Then buttons use
+    /// Apple's glass styles; on iOS 15–18 they keep the flat house style.
+    static var usesGlass: Bool {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) { return true }
+        #endif
+        return false
+    }
+
+    /// The same button as a glass one: prominent (filled with `tint`) for the main action, clear glass otherwise.
+    /// Keeps the title, icon and padding of `base`. Nil before iOS 26.
+    static func glass(_ base: UIButton.Configuration, prominent: Bool, tint: UIColor, button: UIButton) -> UIButton.Configuration? {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            var g: UIButton.Configuration = prominent ? .prominentGlass() : .glass()
+            g.attributedTitle = base.attributedTitle
+            g.image = base.image
+            g.imagePadding = base.imagePadding
+            g.imagePlacement = base.imagePlacement
+            g.contentInsets = base.contentInsets
+            g.baseForegroundColor = prominent ? .white : tint
+            button.tintColor = tint
+            return g
+        }
+        #endif
+        return nil
+    }
+
+    /// A round tinted glass background that reacts to touch. Nil before iOS 26.
+    static func glassCircle(tint: UIColor) -> UIView? {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            let effect = UIGlassEffect()
+            effect.tintColor = tint
+            effect.isInteractive = true
+            return UIVisualEffectView(effect: effect)
+        }
+        #endif
+        return nil
     }
 }
 
