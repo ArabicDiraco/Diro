@@ -220,6 +220,14 @@ final class CardsViewController: UIViewController {
             }, for: .touchUpInside)
             let caption = Bank.label("\(card.name) •••• \(card.last4)", .semibold, 14, color: Bank.muted)
             caption.adjustsFontSizeToFitWidth = true
+            caption.minimumScaleFactor = 0.7
+            // The buttons keep their full width (iOS 26 glass adds padding); the caption gives way.
+            caption.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            for b in [lock, settings] {
+                b.setContentCompressionResistancePriority(.required, for: .horizontal)
+                b.setContentHuggingPriority(.required, for: .horizontal)
+                b.titleLabel?.numberOfLines = 1
+            }
             list.addArrangedSubview(Bank.vstack([cardView, Bank.hstack([caption, UIView(), lock, settings], spacing: 8)], spacing: 10))
         }
     }

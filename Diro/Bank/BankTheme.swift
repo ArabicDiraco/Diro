@@ -216,6 +216,7 @@ extension UIButton {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             var g: UIButton.Configuration = prominent ? .prominentGlass() : .glass()
+            g.titleLineBreakMode = .byTruncatingTail
             if let old = configuration {
                 g.attributedTitle = old.attributedTitle
                 g.image = old.image
@@ -259,6 +260,7 @@ extension Bank {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             var g: UIButton.Configuration = prominent ? .prominentGlass() : .glass()
+            g.titleLineBreakMode = .byTruncatingTail
             g.attributedTitle = base.attributedTitle
             g.image = base.image
             g.imagePadding = base.imagePadding
