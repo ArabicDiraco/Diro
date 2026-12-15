@@ -1134,3 +1134,35 @@
 "%@ %@ more than the month before." = "%@ %@ meer dan de maand ervoor.";
 "Language" = "Taal";
 "Change the app language in iPhone Settings." = "Wijzig de taal van de app in de iPhone-instellingen.";
+
+/* Phone-call scam protection */
+"ARE YOU ON A PHONE CALL?" = "BENT U AAN HET BELLEN?";
+"Someone may be trying to manipulate you into sending cryptocurrency." = "Iemand probeert u mogelijk te manipuleren om cryptovaluta te versturen.";
+"Arabic Diraco will NEVER:" = "Arabic Diraco zal NOOIT:";
+"Call you to request a crypto transfer." = "U bellen om een cryptotransactie te vragen.";
+"Ask for your recovery phrase." = "Om uw herstelzin vragen.";
+"Ask for your private keys." = "Om uw privésleutels vragen.";
+"Ask you to share your screen." = "U vragen uw scherm te delen.";
+"Pressure you to transfer funds." = "U onder druk zetten om geld over te maken.";
+"Never send cryptocurrency while someone is pressuring or guiding you on a phone call." = "Verstuur nooit cryptovaluta terwijl iemand u aan de telefoon onder druk zet of begeleidt.";
+"Diro only checks whether a call is active. Nothing is recorded and no phone numbers are kept." = "Diro kijkt alleen of er een gesprek actief is. Er wordt niets opgenomen en er worden geen telefoonnummers bewaard.";
+"CANCEL MY TRANSACTION" = "ANNULEER MIJN TRANSACTIE";
+"SECURE MY ACCOUNT" = "BEVEILIG MIJN ACCOUNT";
+"I UNDERSTAND" = "IK BEGRIJP HET";
+"I UNDERSTAND (%@)" = "IK BEGRIJP HET (%@)";
+"A few questions first" = "Eerst een paar vragen";
+"This is a large payment, to someone new or abroad, while you are on a call. Answer honestly: nobody from Arabic Diraco can see these answers." = "Dit is een grote betaling, aan iemand nieuw of naar het buitenland, terwijl u aan het bellen bent. Antwoord eerlijk: niemand van Arabic Diraco ziet deze antwoorden.";
+"Is someone on the phone telling you to make this payment?" = "Zegt iemand aan de telefoon dat u deze betaling moet doen?";
+"Has anyone asked you to install an app or share your screen?" = "Heeft iemand gevraagd een app te installeren of uw scherm te delen?";
+"Were you told your money is unsafe and must be moved?" = "Is u verteld dat uw geld niet veilig is en verplaatst moet worden?";
+"Did someone promise you a profit, a prize or a refund for sending this?" = "Heeft iemand u winst, een prijs of een terugbetaling beloofd als u dit verstuurt?";
+"Continue with the payment" = "Doorgaan met de betaling";
+"We stopped this payment" = "We hebben deze betaling gestopt";
+"This looks like a scam. Hang up, don't share any codes, and call Arabic Diraco on the number in the app if you are worried. Your money has not moved." = "Dit lijkt op oplichting. Hang op, deel geen codes en bel Arabic Diraco op het nummer in de app als u twijfelt. Uw geld is niet verplaatst.";
+"I'm on a phone call" = "Ik ben aan het bellen";
+"This phone is on a call now" = "Deze telefoon is nu in gesprek";
+"On a call on another phone or online? Switch this on" = "In gesprek op een andere telefoon of online? Zet dit aan";
+"PHONE-CALL PROTECTION" = "BESCHERMING TIJDENS GESPREKKEN";
+"While you are on a call, Diro warns you before any money leaves and asks a few questions for large payments. Diro only checks whether a call is active: nothing is recorded and no numbers are kept." = "Terwijl u belt, waarschuwt Diro voordat er geld weggaat en stelt het een paar vragen bij grote betalingen. Diro kijkt alleen of er een gesprek actief is: er wordt niets opgenomen en er worden geen nummers bewaard.";
+"Yes" = "Ja";
+"No" = "Nee";

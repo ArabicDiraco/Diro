@@ -127,6 +127,10 @@ final class SecurityViewController: AccountScreen {
         } else {
             add(UIView(), 20)
         }
+        add(caption("PHONE-CALL PROTECTION"), 8)
+        add(CallToggleRow(), 8)
+        add(Bank.label("While you are on a call, Diro warns you before any money leaves and asks a few questions for large payments. Diro only checks whether a call is active: nothing is recorded and no numbers are kept.",
+                       .regular, 12, color: Bank.muted, style: .caption1, lines: 0), 28)
         add(caption("SIGN-IN · AUTH.DIRACO.COM"), 8)
         add(SoftGroup([
             AccountRow(icon: "lock.open", title: "Change password", detail: "On your DIRACO account page") { [weak self] in

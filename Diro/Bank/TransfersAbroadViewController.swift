@@ -303,17 +303,22 @@ final class SendAbroadViewController: AccountScreen {
         a.addAction(UIAlertAction(title: "Not now", style: .cancel))
         a.addAction(UIAlertAction(title: "Send", style: .default) { [weak self] _ in
             guard let self = self else { return }
-            MoneyUI.confirm("Send \(MoneyUI.money(q.receive, q.currency)) to \(b.name)", on: self) { [weak self] in
+            CallGuard.check(on: self, highRisk: CallGuard.isHighRisk(amount: q.total, abroad: true), cancelled: { [weak self] in
+                self?.navigationController?.popViewController(animated: true)
+            }) { [weak self] in
                 guard let self = self else { return }
-                self.send.isEnabled = false
-                Task {
-                    do {
-                        let id = try await money.sendAbroad(to: b, from: from, quote: q, purpose: self.purpose, note: text, key: self.key)
-                        await MainActor.run { self.showStatus(id) }
-                    } catch {
-                        await MainActor.run {
-                            self.send.isEnabled = true
-                            MoneyUI.errorAlert(error, on: self)
+                MoneyUI.confirm("Send \(MoneyUI.money(q.receive, q.currency)) to \(b.name)", on: self) { [weak self] in
+                    guard let self = self else { return }
+                    self.send.isEnabled = false
+                    Task {
+                        do {
+                            let id = try await money.sendAbroad(to: b, from: from, quote: q, purpose: self.purpose, note: text, key: self.key)
+                            await MainActor.run { self.showStatus(id) }
+                        } catch {
+                            await MainActor.run {
+                                self.send.isEnabled = true
+                                MoneyUI.errorAlert(error, on: self)
+                            }
                         }
                     }
                 }

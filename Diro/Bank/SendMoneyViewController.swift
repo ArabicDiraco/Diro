@@ -219,7 +219,8 @@ final class SendMoneyViewController: UIViewController, UITextFieldDelegate {
         let summary = PanelView(Bank.vstack(lines, spacing: 12), padding: 16, color: Bank.panel, radius: 12)
 
         add(Bank.vstack([big, edit], spacing: 4, alignment: .center), space: 28)
-        add(summary, space: 20)
+        add(summary, space: 12)
+        add(CallToggleRow(), space: 20)
         add(SandboxBanner(), space: 0)
         setPrimary("Send \(store.currency) \(store.amount(amount))")
         primary.isEnabled = true
@@ -276,8 +277,12 @@ final class SendMoneyViewController: UIViewController, UITextFieldDelegate {
         switch step {
         case 1: showStep2()
         case 2:
-            guard let contact = contact, store.send(amount, to: contact, note: note) else { showStep1(); return }
-            showDone()
+            CallGuard.check(on: self, highRisk: CallGuard.isHighRisk(amount: amount), cancelled: { [weak self] in
+                self?.dismiss(animated: true)
+            }) { [weak self] in
+                guard let self = self, let contact = self.contact, self.store.send(self.amount, to: contact, note: self.note) else { self?.showStep1(); return }
+                self.showDone()
+            }
         default: dismiss(animated: true)
         }
     }
