@@ -47,6 +47,8 @@ enum DiracoServices {
 
     /// A short-lived Diraco Pay token for the signed-in person, from the app's own server (the sign-in broker),
     /// which makes it with the service key (`POST /api/v1/diraco-pay/session`). The key never ships in the app.
+    /// The broker must send `"access": "full"`: without it the backend gives a read-only token (the one the
+    /// website uses) and refuses every change with 403 `read_only`, because changes are made only in this app.
     /// Nil until the broker offers it.
     static func diroAccessToken() async -> String? {
         nil
