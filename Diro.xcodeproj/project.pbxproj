@@ -56,6 +56,7 @@
 		D10000000000000000000B65 /* CardSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F65 /* CardSettingsViewController.swift */; };
 		D10000000000000000000B64 /* SecurityViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F64 /* SecurityViewController.swift */; };
 		D1000000000000000000BA11 /* CallGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1000000000000000000FA11 /* CallGuard.swift */; };
+		D1000000000000000000BA12 /* AccountPlanViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1000000000000000000FA12 /* AccountPlanViewController.swift */; };
 		D10000000000000000000B63 /* SupportViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F63 /* SupportViewController.swift */; };
 		D10000000000000000000B62 /* TransactionDetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F62 /* TransactionDetailViewController.swift */; };
 		D10000000000000000000B61 /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000F61 /* ProfileStore.swift */; };
@@ -133,6 +134,7 @@
 		D10000000000000000000F65 /* CardSettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardSettingsViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F64 /* SecurityViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecurityViewController.swift; sourceTree = "<group>"; };
 		D1000000000000000000FA11 /* CallGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallGuard.swift; sourceTree = "<group>"; };
+		D1000000000000000000FA12 /* AccountPlanViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountPlanViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F63 /* SupportViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F62 /* TransactionDetailViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionDetailViewController.swift; sourceTree = "<group>"; };
 		D10000000000000000000F61 /* ProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStore.swift; sourceTree = "<group>"; };
@@ -310,6 +312,7 @@
 				D10000000000000000000F65 /* CardSettingsViewController.swift */,
 				D10000000000000000000F64 /* SecurityViewController.swift */,
 				D1000000000000000000FA11 /* CallGuard.swift */,
+				D1000000000000000000FA12 /* AccountPlanViewController.swift */,
 				D10000000000000000000F63 /* SupportViewController.swift */,
 				D10000000000000000000F62 /* TransactionDetailViewController.swift */,
 				D10000000000000000000F61 /* ProfileStore.swift */,
@@ -480,6 +483,7 @@
 				D10000000000000000000B65 /* CardSettingsViewController.swift in Sources */,
 				D10000000000000000000B64 /* SecurityViewController.swift in Sources */,
 				D1000000000000000000BA11 /* CallGuard.swift in Sources */,
+				D1000000000000000000BA12 /* AccountPlanViewController.swift in Sources */,
 				D10000000000000000000B63 /* SupportViewController.swift in Sources */,
 				D10000000000000000000B62 /* TransactionDetailViewController.swift in Sources */,
 				D10000000000000000000B61 /* ProfileStore.swift in Sources */,

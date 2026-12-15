@@ -274,6 +274,8 @@ final class ProfileViewController: AccountScreen {
                            guard let self = self else { return }
                            self.navigationController?.pushViewController(AccountViewController(holder: self.user?.name), animated: true)
                        }),
+            AccountRow(icon: "icon-card", title: "Account plan & fees", detail: "Your plan, monthly fee and invoices",
+                       onTap: { [weak self] in self?.navigationController?.pushViewController(AccountPlanViewController(), animated: true) }),
         ]), 24)
         add(caption("SAFETY AND MESSAGES"), 8)
         let unread = profile.unreadCount

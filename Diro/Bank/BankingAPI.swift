@@ -105,12 +105,50 @@ enum BankingAPI {
         try await call("cards", method: "POST", body: ["accountId": account.uuidString, "form": "virtual"])
     }
 
+    // MARK: Account plan and monthly fees (prices always come from the server)
+
+    static func billing() async throws -> BillingDTO.Overview { try await call("billing") }
+
+    /// The plans this customer can choose (personal plans for a person, business plans for a business).
+    static func billingPlans() async throws -> [BillingDTO.Plan] { try await call("billing/plans") }
+
+    static func billingQuote(plan: String) async throws -> BillingDTO.Quote {
+        try await call("billing/quote", query: [URLQueryItem(name: "plan", value: plan)])
+    }
+
+    /// Choose a first plan, or (`change`) switch from the next billing date. The customer has seen the
+    /// quote for `pricingVersion` and agreed to the terms and to automatic monthly collection.
+    static func choosePlan(_ key: String, pricingVersion: Int, change: Bool) async throws -> BillingDTO.Overview {
+        try await call(change ? "billing/subscription/change" : "billing/subscription", method: "POST",
+                       body: ["planKey": key, "pricingVersion": pricingVersion, "acceptTerms": true, "acceptAutomaticCollection": true])
+    }
+
+    static func cancelPlanChange() async throws -> BillingDTO.Overview {
+        try await call("billing/subscription/change", method: "DELETE")
+    }
+
+    static func payInvoice(_ id: UUID) async throws -> BillingDTO.Invoice {
+        try await call("billing/invoices/\(id.uuidString)/pay", method: "POST", body: [:])
+    }
+
+    /// The invoice as an HTML page, to save or share.
+    static func invoiceDocument(_ id: UUID) async throws -> Data {
+        try await raw("billing/invoices/\(id.uuidString)/document", accept: "text/html")
+    }
+
     // MARK: Plumbing
 
     private struct Empty: Decodable {}
 
     private static func call<T: Decodable>(_ path: String, method: String = "GET", query: [URLQueryItem] = [], body: [String: Any]? = nil,
                                            idempotencyKey: UUID? = nil) async throws -> T {
+        let data = try await raw(path, method: method, query: query, body: body, idempotencyKey: idempotencyKey)
+        if data.isEmpty, let empty = Empty() as? T { return empty }
+        return try BankingDTO.decoder.decode(T.self, from: data)
+    }
+
+    private static func raw(_ path: String, method: String = "GET", query: [URLQueryItem] = [], body: [String: Any]? = nil,
+                            idempotencyKey: UUID? = nil, accept: String = "application/json") async throws -> Data {
         guard let base = DiracoServices.diroAccountBaseURL, let ref = DiracoServices.bankingCustomerReference else { throw Failure.notConnected }
         guard let token = await DiracoServices.diroAccessToken() else { throw Failure.signedOut }
         var url = base.appendingPathComponent("api/v1/banking/customers").appendingPathComponent(ref).appendingPathComponent(path)
@@ -120,7 +158,7 @@ enum BankingAPI {
         }
         var req = URLRequest(url: url, timeoutInterval: 20)
         req.httpMethod = method
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue(accept, forHTTPHeaderField: "Accept")
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         if let idempotencyKey = idempotencyKey { req.setValue(idempotencyKey.uuidString, forHTTPHeaderField: "Idempotency-Key") }
         if let body = body {
@@ -134,7 +172,6 @@ enum BankingAPI {
             if let message = (try? BankingDTO.decoder.decode(BankingDTO.ErrorBody.self, from: data))?.error?.message { throw Failure.refused(message) }
             throw Failure.http(status)
         }
-        if status == 204 || data.isEmpty, let empty = Empty() as? T { return empty }
-        return try BankingDTO.decoder.decode(T.self, from: data)
+        return status == 204 ? Data() : data
     }
 }
