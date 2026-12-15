@@ -56,13 +56,17 @@ final class DiracoPayAuthenticTests: XCTestCase {
     func testFinishOutcomes() async throws {
         let path = "/api/app/authentic/finish"
         StubProtocol.routes[path] = (200, #"{"status":"pending"}"#)
-        XCTAssertEqual(try await client.finish(handle: "h1"), .waiting)
+        let outcome1 = try await client.finish(handle: "h1")
+        XCTAssertEqual(outcome1, .waiting)
         StubProtocol.routes[path] = (200, #"{"status":"rejected"}"#)
-        XCTAssertEqual(try await client.finish(handle: "h1"), .rejected)
+        let outcome2 = try await client.finish(handle: "h1")
+        XCTAssertEqual(outcome2, .rejected)
         StubProtocol.routes[path] = (404, #"{"status":"expired"}"#)
-        XCTAssertEqual(try await client.finish(handle: "h1"), .expired)
+        let outcome3 = try await client.finish(handle: "h1")
+        XCTAssertEqual(outcome3, .expired)
         StubProtocol.routes[path] = (400, #"{"status":"rejected","error":"code_mismatch"}"#)
-        XCTAssertEqual(try await client.finish(handle: "h1"), .rejected)
+        let outcome4 = try await client.finish(handle: "h1")
+        XCTAssertEqual(outcome4, .rejected)
 
         StubProtocol.routes[path] = (200, #"{"status":"approved","token":"tok","tokenType":"Bearer","expiresAt":"2027-01-14T21:36:00.000Z","user":{"id":"e7e3","email":"sara@example.com"}}"#)
         guard case .approved(let session) = try await client.finish(handle: "h1") else { return XCTFail("expected approved") }
