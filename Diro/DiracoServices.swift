@@ -58,6 +58,34 @@ enum DiracoServices {
 
     static let pay = DiracoPay(checkoutBaseURL: checkoutBaseURL)
 
+    // MARK: Log in with AUTHENTIC (through Diraco Pay)
+
+    /// "Log in with AUTHENTIC": Diraco Pay starts and verifies the sign-in (it holds the AUTHENTIC client
+    /// secret, the app never does) and hands this app a session token for its `/api/app/*` calls.
+    /// AUTHENTIC sends the person back to `diro://authentic/return` (registered in Info.plist).
+    static let authentic = DiracoPayAuthentic(baseURL: pay.siteURL)
+
+    /// The Diraco Pay session from "Log in with AUTHENTIC", in the Keychain on this phone only.
+    static let paySessionStore = DiracoPaySessionStore()
+
+    /// Posted when AUTHENTIC sends the person back to the app, so the sign-in screen asks Diraco Pay right away.
+    static let authenticReturned = Notification.Name("DiroAuthenticReturned")
+
+    /// The person signed in with AUTHENTIC, as Diraco Pay knows them (checked with the session token).
+    @MainActor
+    static func authenticUser(for session: DiracoPayAuthentic.Session) async -> DiracoUser {
+        let me = try? await authentic.me(session)
+        return DiracoUser(id: session.userID, email: me?.email ?? session.email, name: me?.displayName,
+                          amr: ["hwk", "face"])
+    }
+
+    /// Forgets every session on this phone: Sign in with DIRACO and the Diraco Pay session from AUTHENTIC.
+    @MainActor
+    static func signOut() async {
+        paySessionStore.save(nil)
+        await auth.signOut()
+    }
+
     // MARK: Links that open the app
 
     /// The Diro checkout page for an address that opened the app, or nil when it isn't one:

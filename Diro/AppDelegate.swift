@@ -105,8 +105,14 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     // MARK: Payment links that open the app
 
     /// `diro://l/{code}` (and `diro://t/…`, `diro://r/…`), from "Open in the app" on the Diro checkout.
+    /// Also `diro://authentic/return?…` when the AUTHENTIC app sends the person back after a sign-in.
     func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
-        openPaymentLink(url)
+        if DiracoPayAuthentic.isReturn(url) {
+            // Only a hint: the sign-in screen asks Diraco Pay for the verified outcome.
+            NotificationCenter.default.post(name: DiracoServices.authenticReturned, object: nil)
+            return true
+        }
+        return openPaymentLink(url)
     }
 
     /// `https://diro.diraco.com/l/{code}`, `/t/{token}` or `/r/{id}` tapped anywhere (Messages, Mail, WhatsApp, a website) while the

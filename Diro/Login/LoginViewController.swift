@@ -1,4 +1,5 @@
 import DiracoAuth
+import DiracoPay
 import SafariServices
 import UIKit
 
@@ -9,6 +10,9 @@ import UIKit
 /// Step 1 asks for the email. Step 2 shows it with Edit and asks to accept the Technology
 /// Agreement; Sign in then opens auth.diraco.com in a secure browser sheet (DiracoAuth), where
 /// the password, passkey or code is entered. Passwords are never typed into this app.
+///
+/// "Log in with AUTHENTIC" below it signs in on this iPhone with the AUTHENTIC app (Face ID), through
+/// Diraco Pay: Diraco Pay starts the request and verifies the signed approval, then gives the app its session.
 final class LoginViewController: UIViewController, UITextFieldDelegate {
 
     /// Called after a successful sign-in. In Debug builds without a sign-in broker, called with
@@ -38,6 +42,12 @@ final class LoginViewController: UIViewController, UITextFieldDelegate {
     private let continueButton = PillButton()
     private let forgotLink = UIButton(type: .system)
     private let signUpRow = UIStackView()
+    private let orRow = UIStackView()
+    private let authenticButton = AuthenticButton()
+    private let authenticHint = UILabel()
+    private var authenticTask: Task<Void, Never>?
+    private var authenticWake = false
+    private var returnObserver: NSObjectProtocol?
     private let emailGroup = UIStackView()     // step 1: field and its error
     private let confirmGroup = UIStackView()   // step 2: email chip, agreement and its error
 
@@ -156,6 +166,33 @@ final class LoginViewController: UIViewController, UITextFieldDelegate {
 
         continueButton.addTarget(self, action: #selector(submit), for: .touchUpInside)
 
+        authenticButton.addTarget(self, action: #selector(startAuthentic), for: .touchUpInside)
+        authenticHint.font = BrandFonts.scaled(BrandFonts.regular(13), .footnote)
+        authenticHint.adjustsFontForContentSizeCategory = true
+        authenticHint.textColor = AuthColors.muted
+        authenticHint.textAlignment = .center
+        authenticHint.numberOfLines = 0
+        authenticHint.isHidden = true
+        let ruleLeft = UIView(), ruleRight = UIView()
+        for rule in [ruleLeft, ruleRight] {
+            rule.backgroundColor = AuthColors.border
+            rule.heightAnchor.constraint(equalToConstant: 1).isActive = true
+        }
+        let or = UILabel()
+        or.text = "or"
+        or.font = BrandFonts.scaled(BrandFonts.regular(13), .footnote)
+        or.adjustsFontForContentSizeCategory = true
+        or.textColor = AuthColors.placeholder
+        or.setContentHuggingPriority(.required, for: .horizontal)
+        [ruleLeft, or, ruleRight].forEach(orRow.addArrangedSubview)
+        orRow.spacing = 12
+        orRow.alignment = .center
+        ruleLeft.widthAnchor.constraint(equalTo: ruleRight.widthAnchor).isActive = true
+        returnObserver = NotificationCenter.default.addObserver(
+            forName: DiracoServices.authenticReturned, object: nil, queue: .main) { [weak self] _ in
+            self?.authenticWake = true
+        }
+
         forgotLink.setAttributedTitle(Self.link("Forgot password?"), for: .normal)
         forgotLink.addTarget(self, action: #selector(openForgotPassword), for: .touchUpInside)
 
@@ -189,7 +226,7 @@ final class LoginViewController: UIViewController, UITextFieldDelegate {
         let items: [(UIView, CGFloat)] = [
             (kicker, 12), (track, 24), (subtitle, 28), (alertBox, 16),
             (emailGroup, 20), (confirmGroup, 24),
-            (continueButton, 32), (links, 0),
+            (continueButton, 20), (orRow, 20), (authenticButton, 8), (authenticHint, 28), (links, 0),
         ]
         for (item, after) in items {
             content.addArrangedSubview(item)
@@ -282,6 +319,71 @@ final class LoginViewController: UIViewController, UITextFieldDelegate {
                 #endif
             }
         }
+    }
+
+    // MARK: Log in with AUTHENTIC
+
+    /// Diraco Pay starts the request, the AUTHENTIC app opens for Face ID, and AUTHENTIC sends the person back to
+    /// `diro://authentic/return`. The app then asks Diraco Pay, which checks the signed approval and hands out the session.
+    @objc private func startAuthentic() {
+        showError(nil)
+        authenticTask?.cancel()
+        authenticWake = false
+        authenticButton.setWorking("Starting...")
+        authenticTask = Task { @MainActor in
+            defer {
+                authenticButton.setWorking(nil)
+                authenticHint.isHidden = true
+            }
+            do {
+                let started = try await DiracoServices.authentic.start()
+                authenticHint.text = "Check that AUTHENTIC shows \(started.displayCode)"
+                authenticHint.isHidden = false
+                guard await UIApplication.shared.open(started.appLink) else {
+                    showError("Install AUTHENTIC from the App Store to log in.")
+                    return
+                }
+                authenticButton.setWorking("Waiting for AUTHENTIC...")
+                try await waitForAuthentic(handle: started.handle, until: started.expiresAt)
+            } catch is CancellationError {
+                // A new attempt replaced this one, or the screen went away.
+            } catch let error as DiracoPayAuthentic.Failure {
+                showError(error.errorDescription)
+            } catch {
+                showError("Unable to sign in right now. Please try again.")
+            }
+        }
+    }
+
+    /// Asks Diraco Pay every 2 seconds, or at once when AUTHENTIC sends the person back, until the sign-in ends.
+    private func waitForAuthentic(handle: String, until expiry: Date) async throws {
+        while Date() < expiry.addingTimeInterval(10) {
+            try Task.checkCancellation()
+            switch try await DiracoServices.authentic.finish(handle: handle) {
+            case .waiting:
+                authenticWake = false
+                for _ in 0..<8 where !authenticWake {
+                    try await Task.sleep(nanoseconds: 250_000_000)
+                }
+            case .approved(let session):
+                DiracoServices.paySessionStore.save(session)
+                let user = await DiracoServices.authenticUser(for: session)
+                onSignedIn?(user)
+                return
+            case .rejected:
+                showError("The sign-in was declined in AUTHENTIC.")
+                return
+            case .expired:
+                showError("The sign-in expired. Please try again.")
+                return
+            }
+        }
+        showError("The sign-in expired. Please try again.")
+    }
+
+    deinit {
+        authenticTask?.cancel()
+        if let returnObserver { NotificationCenter.default.removeObserver(returnObserver) }
     }
 
     private func editEmail() {

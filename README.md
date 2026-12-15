@@ -109,6 +109,21 @@ as on the web page in its Auth0 mode. *Forgot password?* and *Sign up* open thos
 auth.diraco.com with the email filled in. Until `authBrokerURL` is set in `DiracoServices.swift`,
 *Sign in* shows "Sign-in is unavailable right now."
 
+*Log in with AUTHENTIC* (under *or*) signs in on this iPhone with the AUTHENTIC app and Face ID,
+through Diraco Pay, which holds the AUTHENTIC client secret (the app never does):
+
+1. `POST {pay.siteURL}/api/app/authentic/start` gives a one-time `handle`, the code to check and the
+   `authentic://login/...` link, which the app opens.
+2. AUTHENTIC sends the person back to `diro://authentic/return?...` (the `diro` scheme in `Info.plist`).
+   That link is only a hint to ask now.
+3. `POST /api/app/authentic/finish` with the handle: Diraco Pay checks the signed approval and, once,
+   returns a bearer session. The app keeps it in the Keychain (`DiracoPaySessionStore`) and sends it as
+   `Authorization: Bearer` to Diraco Pay's `/api/app/*` (`GET /api/app/me` for the name).
+
+The client is `DiracoPayAuthentic` in `Packages/DiracoKit/Sources/DiracoPay`; the link checks come from a
+pinned copy of the AUTHENTIC Swift SDK (`Sources/AuthenticLogin`, commit in `UPSTREAM`). Sign out forgets
+both sessions.
+
 `docs/login.png` is an HTML mock-up with the same sizes, fonts and colours, not a simulator
 screenshot.
 

@@ -294,3 +294,45 @@ final class PillButton: UIButton {
         isEnabled = loading == nil
     }
 }
+
+/// "Log in with AUTHENTIC": a white pill with a grey border and navy text, next to the navy Sign in pill.
+final class AuthenticButton: UIButton {
+
+    private let title = "Log in with AUTHENTIC"
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        var config = UIButton.Configuration.plain()
+        config.cornerStyle = .capsule
+        config.baseForegroundColor = AuthColors.navy
+        config.background.backgroundColor = .white
+        config.background.strokeColor = AuthColors.inputBorder
+        config.background.strokeWidth = 1
+        config.image = UIImage(systemName: "faceid")
+        config.imagePadding = 8
+        config.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 24, bottom: 14, trailing: 24)
+        configuration = config
+        configurationUpdateHandler = { button in
+            var c = button.configuration
+            c?.background.backgroundColor = button.isHighlighted ? AuthColors.chip : .white
+            button.configuration = c
+            button.alpha = button.isEnabled ? 1 : 0.7
+        }
+        accessibilityLabel = title
+        setWorking(nil)
+        heightAnchor.constraint(greaterThanOrEqualToConstant: 52).isActive = true
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// - Parameter working: text to show with a spinner, or nil for "Log in with AUTHENTIC".
+    func setWorking(_ working: String?) {
+        var c = configuration
+        c?.attributedTitle = AttributedString(working ?? title, attributes: AttributeContainer([
+            .font: BrandFonts.scaled(BrandFonts.bold(16), .headline),
+        ]))
+        c?.showsActivityIndicator = working != nil
+        configuration = c
+        isEnabled = working == nil
+    }
+}
