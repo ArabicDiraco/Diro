@@ -122,7 +122,7 @@ final class TwoFactorViewController: AccountScreen {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     private var accountName: String {
-        DiracoServices.auth?.currentSession?.user.email ?? "Diro account"
+        DiracoServices.auth.user?.email ?? "Diro account"
     }
 
     override func render() {

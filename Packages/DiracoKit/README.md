@@ -6,7 +6,7 @@ linked into `Diro.xcodeproj` as a local package.
 | Product | What it does | Talks to |
 | --- | --- | --- |
 | `DiracoAPI` | `DiracoAPIClient`: status, health, news (list, breaking, featured, by slug), any JSON endpoint. `DiracoOAuth`: OAuth 2.0 Authorization Code + PKCE (public client, no secret): authorize URL, code exchange, refresh, revoke | DIRACO API (`DIRACO-api`), `/api/v1/*`, `/oauth/*` |
-| `DiracoAuth` | `DiracoAuth`: sign-in with auth.diraco.com in a secure browser sheet (`ASWebAuthenticationSession`), checks `state`, keeps the user in the Keychain, sign-out. `WebSignIn` for any web sign-in | Your sign-in broker, then auth.diraco.com (`ArabicDiraco.auth`) |
+| `DiracoAuth` | Sign in with DIRACO: OpenID Connect + PKCE as a public client (no secret), confirmed with the AUTHENTIC app; checks the ID token's signature, keeps the session in the Keychain (this phone only), refreshes tokens, sign-out. A pinned copy of `ArabicDiraco.auth/packages/diraco-auth-swift` | DIRACO Auth (`https://api.auth.diraco.com`, `ArabicDiraco.auth`) |
 | `DiracoPay` | `PaymentLink`: reads a link or QR code (`https://…/l/{code}` or a bare code). `DiracoPay`: the Diro checkout URL for it, shows the checkout in an in-app Safari sheet, links to receipts and Get the App | Diro checkout (`DiracoDiro`), pay.diraco.com |
 
 ## Use it
@@ -26,10 +26,12 @@ if let link = PaymentLink(scannedQRText) {
 }
 
 let auth = DiracoAuth(configuration: .init(
-    startURL: URL(string: "https://diro.example.com/auth/mobile/start")!,
-    tokenURL: URL(string: "https://diro.example.com/auth/mobile/token")!,
-    callbackURL: URL(string: "diro://auth/callback")!))
-let session = try await auth.signIn(presentingFrom: window)
+    clientID: "diraco-diro-ios",
+    redirectURI: URL(string: "com.diraco.diro:/oauth/callback")!))
+try await auth.signIn()                  // DIRACO's sign-in sheet (AUTHENTIC)
+auth.user?.email
+let token = try await auth.accessToken() // refreshed when needed
+await auth.signOut()
 ```
 
 In the Diro app all of this sits in `Diro/DiracoServices.swift`; fill in the addresses there.
@@ -44,47 +46,23 @@ Anything in an app can be read out of it, so the SDKs carry no keys:
   Diraco Pay and its backend.
 - **DIRACO API**: no API keys (`w1_live_…`) in the app. People sign in with OAuth + PKCE
   (`DiracoOAuth`) and the app sends their access token (`Configuration.accessToken`).
-- **DIRACO auth**: `/api/sso/sessions` and `/api/sso/token` need the app's client secret, so a
-  small server of yours (the broker) holds it.
+- **DIRACO auth**: Diro is a *public* client with PKCE, so there is no client secret at all and no
+  broker server is needed.
 
-## The sign-in broker
+## Sign in with DIRACO
 
-Two routes on any server you run, with `@prysel/sso` from `ArabicDiraco.auth/packages/prysel-sso`:
+Every DIRACO app has its own client id. Diro on iPhone is registered once on the DIRACO Auth server:
 
-```ts
-import express from 'express';
-import { PryselSSO } from '@prysel/sso';
-
-const sso = new PryselSSO({
-  appId: process.env.AUTH_APP_ID!,            // for example 'diro-ios'
-  clientSecret: process.env.AUTH_CLIENT_SECRET!,
-  authBaseUrl: process.env.AUTH_BASE_URL!,    // https://auth.diraco.com
-  redirectUri: 'diro://auth/callback',
-});
-
-const app = express();
-
-app.get('/auth/mobile/start', async (req, res) => {
-  const state = String(req.query.state ?? '');
-  if (!/^[\w-]{16,128}$/.test(state)) return res.sendStatus(400);
-  const { url } = await sso.createAuthorizeUrl(state);
-  res.redirect(url);
-});
-
-app.post('/auth/mobile/token', express.json(), async (req, res) => {
-  try {
-    res.json(await sso.exchangeCode(String(req.body?.code ?? '')));   // { user, scopes }
-  } catch {
-    res.sendStatus(400);
-  }
-});
+```bash
+npm run register-app -- --id diraco-diro-ios --name "Diro" --company "Arabic Diraco" --public --require-pkce \
+  --callback com.diraco.diro:/oauth/callback --post-logout com.diraco.diro:/oauth/signed-out
 ```
 
-The app also sends `login_hint` (the email typed in the app); the broker may pass it on to the
-sign-in page or ignore it.
+The callback must match exactly. No URL type in Info.plist is needed: the sign-in sheet catches it.
 
-Register the app once on the auth platform with the callback `diro://auth/callback`.
-The auth platform checks the scheme and host of the callback (`diro:` and `auth`).
+`Sources/DiracoAuth` is a copy of `ArabicDiraco.auth/packages/diraco-auth-swift` at the commit in
+`Sources/DiracoAuth/UPSTREAM` (that repository is private, so CI can't fetch it as a package). Don't edit it here;
+change it in ArabicDiraco.auth and run `scripts/sync-diraco-auth.sh <path to ArabicDiraco.auth> <commit>`.
 
 ## OAuth for the DIRACO API
 

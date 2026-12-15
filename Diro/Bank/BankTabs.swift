@@ -303,7 +303,8 @@ final class ProfileViewController: AccountScreen {
     }
 
     @objc private func signOutTapped() {
-        DiracoServices.auth?.signOut()
+        // Forgets the session on this phone and revokes the grant at DIRACO (in the background).
+        Task { await DiracoServices.auth.signOut() }
         onSignOut()
     }
 }

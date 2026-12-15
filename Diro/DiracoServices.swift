@@ -6,9 +6,8 @@ import UIKit
 
 /// The DIRACO SDKs (Packages/DiracoKit) as the app uses them.
 ///
-/// Only public addresses go here. Keys and client secrets never ship in the app:
-/// the Diraco Pay service key stays on the Diro server, and the SSO client secret
-/// stays on the sign-in broker (see Packages/DiracoKit/README.md).
+/// Only public addresses go here. Keys and client secrets never ship in the app: the Diraco Pay service key
+/// stays on the Diro server, and Sign in with DIRACO is a public client with PKCE, which has no secret at all.
 enum DiracoServices {
 
     // MARK: Configuration (fill in your addresses)
@@ -19,14 +18,16 @@ enum DiracoServices {
     /// Diro checkout, where payment links are paid. Replace with your Diro address.
     static let checkoutBaseURL = URL(string: "https://diro.diraco.com")!
 
-    /// Sign-in broker (your server holding the SSO client secret). Nil turns sign-in off.
-    static let authBrokerURL: URL? = nil
+    /// Sign in with DIRACO: this app's registration on the DIRACO Auth server (public client, PKCE, no secret).
+    /// Each DIRACO app has its own client id; Diro on iPhone is `diraco-diro-ios`. Registered with:
+    ///   npm run register-app -- --id diraco-diro-ios --name "Diro" --company "Arabic Diraco" --public --require-pkce \
+    ///     --callback com.diraco.diro:/oauth/callback --post-logout com.diraco.diro:/oauth/signed-out
+    static let authClientID = "diraco-diro-ios"
+    static let authCallbackURL = URL(string: "com.diraco.diro:/oauth/callback")!
+    static let authSignedOutURL = URL(string: "com.diraco.diro:/oauth/signed-out")!
 
     /// The DIRACO auth platform (forgot password, sign up, account settings).
     static let authSiteURL = URL(string: "https://auth.diraco.com")!
-
-    /// Callback registered for this app at auth.diraco.com.
-    static let authCallbackURL = URL(string: "diro://auth/callback")!
 
     /// Diraco Pay backend for receiving money (`/api/v1/diro/accounts/…`), and your account reference there.
     /// Nil keeps Receive money in the sandbox (sample pay link, "Simulate a payment").
@@ -65,7 +66,7 @@ enum DiracoServices {
     /// - `/r/{id}`: a payment request (`req_…` or `plink_…`),
     /// on the Diro or Pay site as a universal link, or as `diro://l/…`, `diro://t/…`, `diro://r/…`.
     /// Only the checked code, token or ID is kept, and the address is rebuilt on `checkoutBaseURL`, so a link can't
-    /// send people to another site. `diro://auth/…` is the sign-in callback and is not a payment.
+    /// send people to another site. Sign-in callbacks (`com.diraco.diro:/oauth/…`) are caught by the sign-in sheet and never come here.
     static func checkoutURL(forIncoming url: URL) -> URL? {
         let kind: String
         let value: String
@@ -105,25 +106,24 @@ enum DiracoServices {
         }
     }
 
-    static let auth: DiracoAuth? = authBrokerURL.map { broker in
-        DiracoAuth(configuration: .init(
-            startURL: broker.appendingPathComponent("auth/mobile/start"),
-            tokenURL: broker.appendingPathComponent("auth/mobile/token"),
-            callbackURL: authCallbackURL,
-            accountURL: authSiteURL
-        ))
-    }
-
-    /// Signs in with auth.diraco.com in a secure browser sheet over `window`.
-    /// Returns nil when sign-in is not configured (no broker address).
+    /// Sign in with DIRACO (ArabicDiraco.auth, `Packages/DiracoKit/Sources/DiracoAuth`). The session is kept in the
+    /// Keychain on this phone only and restored at launch; `auth.accessToken()` refreshes it when needed.
     @MainActor
-    static func signIn(over window: UIWindow?, email: String? = nil) async throws -> DiracoUser? {
-        guard let auth else { return nil }
-        return try await auth.signIn(presentingFrom: window, email: email).user
+    static let auth = DiracoAuth(configuration: .init(
+        clientID: authClientID,
+        redirectURI: authCallbackURL,
+        postLogoutRedirectURI: authSignedOutURL
+    ))
+
+    /// Shows DIRACO's sign-in (confirmed with the AUTHENTIC app) in a secure browser sheet over the key window.
+    @MainActor
+    static func signIn() async throws -> DiracoUser {
+        try await auth.signIn().user
     }
 
     // MARK: Demo (console only, like the rest of the app)
 
+    @MainActor
     static func runDemo() {
         print("=== Diro: DIRACO SDKs (DiracoKit \(DiracoKitVersion.current)) ===")
 
@@ -132,10 +132,10 @@ enum DiracoServices {
             print("[Pay]  link \(sample) -> checkout \(pay.checkoutURL(for: link))")
         }
 
-        if let user = auth?.currentSession?.user {
+        if let user = auth.user {
             print("[Auth] signed in as \(user.name ?? user.email ?? user.id)")
         } else {
-            print("[Auth] \(auth == nil ? "not configured (set authBrokerURL)" : "signed out")")
+            print("[Auth] signed out (client \(authClientID))")
         }
 
         guard let api else {

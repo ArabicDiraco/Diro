@@ -281,8 +281,8 @@ No card network logo is printed; add the network's official artwork once Diraco 
 **Sandbox.** Diro holds no money: balances, cards, top-ups and withdrawals belong to Diraco Pay
 and its backend, which has no wallet endpoints yet. `Bank/WalletStore.swift` keeps sample data in
 memory, every money screen says "Sandbox: … No money moves.", and confirming only adds a sample
-transaction. In Debug builds without a sign-in broker, *Sign in* opens these screens with a
-sample user; in Release it shows "Sign-in is unavailable right now."
+transaction. *Sign in* uses Sign in with DIRACO (client `diraco-diro-ios`); in Debug builds a failed sign-in
+still opens these screens with a sample user, in Release it shows an error.
 
 `docs/bank.png` is an HTML mock-up with the same sizes, fonts and colours, not a simulator
 screenshot.
@@ -332,12 +332,12 @@ opens the web checkout, as before.
 `Packages/DiracoKit` is a local Swift package linked into the app with three products:
 
 - **DiracoAPI**: the DIRACO API (status, news, OAuth 2.0 with PKCE).
-- **DiracoAuth**: sign-in with auth.diraco.com through a small broker server that holds the
-  client secret.
+- **DiracoAuth**: Sign in with DIRACO (OpenID Connect + PKCE, public client `diraco-diro-ios`, no
+  secret), a pinned copy of the package in ArabicDiraco.auth (`scripts/sync-diraco-auth.sh`).
 - **DiracoPay**: reads Diraco Pay links and QR codes and opens them in the Diro checkout.
 
 Fill in the addresses at the top of `Diro/DiracoServices.swift`. No keys or secrets go in the app;
-see `Packages/DiracoKit/README.md` for why, and for the broker.
+see `Packages/DiracoKit/README.md` for why, and for registering the app.
 
 ## How the languages connect
 

@@ -1,126 +1,156 @@
-@_exported import DiracoCore
-import Foundation
-#if canImport(AuthenticationServices)
+#if canImport(AuthenticationServices) && canImport(Combine)
 import AuthenticationServices
+import Combine
+import Foundation
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
 #endif
 
-/// The person signed in at auth.diraco.com (`PryselUser` from `@prysel/sso`).
-public struct DiracoUser: Codable, Sendable, Equatable {
-    public let id: String
-    public let email: String?
-    public let emailVerified: Bool?
-    public let name: String?
-    public let username: String?
-    public let picture: String?
-    public let mobile: String?
-    public let role: String?
+/// Sign in with DIRACO in an iOS or macOS app.
+///
+/// ```swift
+/// let auth = DiracoAuth(configuration: .init(
+///     clientID: "my-ios-app",
+///     redirectURI: URL(string: "com.example.myapp:/oauth/callback")!))
+///
+/// try await auth.signIn()                  // shows DIRACO's sign-in (AUTHENTIC) in a sheet
+/// auth.session?.user.email                 // the signed-in user
+/// let token = try await auth.accessToken() // for your API; refreshed when needed
+/// await auth.signOut()
+/// ```
+///
+/// The session is kept in the Keychain and restored at launch. Observe `session` in SwiftUI.
+@MainActor
+public final class DiracoAuth: ObservableObject {
+    /// The signed-in user and tokens, or nil.
+    @Published public private(set) var session: DiracoSession?
+    public let client: DiracoAuthClient
+    public var configuration: DiracoConfiguration { client.configuration }
+    private let store: DiracoSessionStore
+    private var refreshing: Task<DiracoSession, Error>?
+    private var webSession: ASWebAuthenticationSession?
+    private var anchorProvider: AnchorProvider?
+
+    public init(configuration: DiracoConfiguration, store: DiracoSessionStore = KeychainSessionStore(), urlSession: URLSession = .shared) {
+        client = DiracoAuthClient(configuration: configuration, urlSession: urlSession)
+        self.store = store
+        session = store.load()
+    }
+
+    public var isSignedIn: Bool { session != nil }
+    public var user: DiracoUser? { session?.user }
+
+    /// Shows DIRACO's sign-in in a secure browser sheet and waits for the user.
+    /// - Parameter ephemeral: true to not share cookies with Safari (the user signs in every time).
+    @discardableResult
+    public func signIn(ephemeral: Bool = false) async throws -> DiracoSession {
+        let request = try await client.makeSignInRequest()
+        let callback = try await openInSheet(request.url, ephemeral: ephemeral)
+        let signedIn = try await client.completeSignIn(callbackURL: callback, request: request)
+        update(signedIn)
+        return signedIn
+    }
+
+    /// A valid access token for your API (`Authorization: Bearer …`), refreshed a minute before it expires.
+    public func accessToken() async throws -> String {
+        guard let current = session else { throw DiracoAuthError(.notSignedIn, "Not signed in") }
+        if !current.tokens.needsRefresh { return current.tokens.accessToken }
+        return try await refresh().tokens.accessToken
+    }
+
+    /// Refreshes the tokens now. On `invalidGrant` (revoked, or used elsewhere) the user is signed out.
+    @discardableResult
+    public func refresh() async throws -> DiracoSession {
+        if let refreshing { return try await refreshing.value }
+        guard let current = session else { throw DiracoAuthError(.notSignedIn, "Not signed in") }
+        let task = Task { try await client.refresh(current) }
+        refreshing = task
+        defer { refreshing = nil }
+        do {
+            let fresh = try await task.value
+            update(fresh)
+            return fresh
+        } catch let error as DiracoAuthError where error.code == .invalidGrant {
+            update(nil)
+            throw error
+        }
+    }
+
+    /// Checks with DIRACO that the user still has access, and updates their profile.
+    @discardableResult
+    public func reloadUser() async throws -> DiracoUser {
+        let token = try await accessToken()
+        let fresh = try await client.userInfo(accessToken: token)
+        if var current = session {
+            current.user.email = fresh.email ?? current.user.email
+            current.user.emailVerified = fresh.emailVerified ?? current.user.emailVerified
+            current.user.name = fresh.name ?? current.user.name
+            current.user.username = fresh.username ?? current.user.username
+            current.user.picture = fresh.picture ?? current.user.picture
+            update(current)
+        }
+        return fresh
+    }
+
+    /// Signs out of the app and ends the grant at DIRACO.
+    /// - Parameter everywhere: also open DIRACO's sign-out page, ending the browser session (shows the sheet briefly;
+    ///   needs `postLogoutRedirectURI`).
+    public func signOut(everywhere: Bool = false) async {
+        guard let current = session else { return }
+        update(nil)
+        if let refreshToken = current.tokens.refreshToken { try? await client.revoke(refreshToken) }
+        if everywhere, configuration.postLogoutRedirectURI != nil, let idToken = current.tokens.idToken,
+           let url = try? await client.logoutURL(idToken: idToken) {
+            _ = try? await openInSheet(url, ephemeral: false, scheme: configuration.postLogoutRedirectURI?.scheme)
+        }
+    }
+
+    private func update(_ value: DiracoSession?) {
+        session = value
+        store.save(value)
+    }
+
+    private func openInSheet(_ url: URL, ephemeral: Bool, scheme: String? = nil) async throws -> URL {
+        try await withCheckedThrowingContinuation { continuation in
+            let web = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme ?? configuration.callbackScheme) { callback, error in
+                if let callback {
+                    continuation.resume(returning: callback)
+                } else if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
+                    continuation.resume(throwing: DiracoAuthError(.cancelled, "Sign-in cancelled"))
+                } else {
+                    continuation.resume(throwing: DiracoAuthError(.network, error?.localizedDescription ?? "Sign-in failed"))
+                }
+            }
+            let provider = AnchorProvider(anchor: Self.currentWindow())
+            web.presentationContextProvider = provider
+            web.prefersEphemeralWebBrowserSession = ephemeral
+            anchorProvider = provider
+            webSession = web
+            if !web.start() {
+                continuation.resume(throwing: DiracoAuthError(.configuration, "Could not open the sign-in sheet"))
+            }
+        }
+    }
 }
 
-/// Sign-in with the central DIRACO auth platform (ArabicDiraco.auth, Prysel SSO).
-///
-/// The SSO endpoints `/api/sso/sessions` and `/api/sso/token` need the app's client
-/// secret, which must never ship in an app. So the app talks to a small server of
-/// its own (the *broker*, see README.md) that holds the secret:
-///
-/// 1. The app opens `startURL?state=…` in a secure browser sheet.
-/// 2. The broker creates the SSO session with `redirect_uri = callbackURL`
-///    (for example `diro://auth/callback`) and redirects to auth.diraco.com.
-/// 3. The person signs in and approves; auth.diraco.com redirects to
-///    `diro://auth/callback?code=…&state=…`, which closes the sheet.
-/// 4. The app checks `state` and posts the code to `tokenURL`; the broker
-///    exchanges it with the secret and answers `{ "user": …, "scopes": "…" }`.
-/// 5. The user is kept in the Keychain.
-public final class DiracoAuth: @unchecked Sendable {
-    public struct Configuration: Sendable {
-        /// Broker address that starts sign-in, for example `https://diro.example.com/auth/mobile/start`.
-        public var startURL: URL
-        /// Broker address that exchanges the code, for example `https://diro.example.com/auth/mobile/token`.
-        public var tokenURL: URL
-        /// Callback registered for the app at auth.diraco.com, for example `diro://auth/callback`.
-        public var callbackURL: URL
-        /// Account settings page at the auth platform.
-        public var accountURL: URL?
-        /// Scopes to ask for, for example `profile email`.
-        public var scopes: String
-
-        public init(startURL: URL, tokenURL: URL, callbackURL: URL, accountURL: URL? = nil, scopes: String = "profile email") {
-            self.startURL = startURL
-            self.tokenURL = tokenURL
-            self.callbackURL = callbackURL
-            self.accountURL = accountURL
-            self.scopes = scopes
-        }
-
-        public var callbackScheme: String { callbackURL.scheme ?? "" }
-    }
-
-    public struct Session: Codable, Sendable, Equatable {
-        public let user: DiracoUser
-        public let scopes: String?
-    }
-
-    public let configuration: Configuration
-    private let http: HTTPClient
-    private let store: KeychainStore
-
-    public init(configuration: Configuration, http: HTTPClient = HTTPClient(), keychainService: String = "com.diraco.auth") {
-        self.configuration = configuration
-        self.http = http
-        self.store = KeychainStore(service: keychainService)
-    }
-
-    /// The signed-in session kept from an earlier sign-in, if any.
-    public var currentSession: Session? {
-        guard let data = store.read(account: "session") else { return nil }
-        return try? JSONDecoder().decode(Session.self, from: data)
-    }
-
-    /// The address to open for sign-in, with a fresh `state`. `email` is passed on as
-    /// `login_hint`, so the sign-in page can fill it in.
-    public func signInRequest(state: String = PKCE.randomURLSafeString(), email: String? = nil) -> (url: URL, state: String) {
-        var c = URLComponents(url: configuration.startURL, resolvingAgainstBaseURL: false)!
-        c.queryItems = (c.queryItems ?? []) + [
-            URLQueryItem(name: "state", value: state),
-            URLQueryItem(name: "redirect_uri", value: configuration.callbackURL.absoluteString),
-            URLQueryItem(name: "scopes", value: configuration.scopes),
-        ]
-        if let email, !email.isEmpty {
-            c.queryItems?.append(URLQueryItem(name: "login_hint", value: email))
-        }
-        return (c.url!, state)
-    }
-
-    /// Checks the callback and exchanges its code at the broker, then stores the session.
-    @discardableResult
-    public func completeSignIn(callbackURL: URL, state: String) async throws -> Session {
-        let code = try CallbackParser.code(from: callbackURL, expectedState: state)
-        var req = URLRequest(url: configuration.tokenURL)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.httpBody = try JSONSerialization.data(withJSONObject: [
-            "code": code,
-            "redirect_uri": configuration.callbackURL.absoluteString,
-        ])
-        let session = try await http.json(Session.self, for: req)
-        store.write(try JSONEncoder().encode(session), account: "session")
-        return session
-    }
-
-    #if canImport(AuthenticationServices) && (os(iOS) || os(macOS))
-    /// Runs the whole sign-in in a secure browser sheet over `anchor`.
-    @MainActor
-    @discardableResult
-    public func signIn(presentingFrom anchor: ASPresentationAnchor?, email: String? = nil) async throws -> Session {
-        let request = signInRequest(email: email)
-        let web = WebSignIn(anchor: anchor)
-        let callback = try await web.start(url: request.url, callbackScheme: configuration.callbackScheme)
-        return try await completeSignIn(callbackURL: callback, state: request.state)
-    }
-    #endif
-
-    /// Forgets the session on this device.
-    public func signOut() {
-        store.delete(account: "session")
+extension DiracoAuth {
+    /// The app's key window, to present the sign-in sheet over.
+    static func currentWindow() -> ASPresentationAnchor {
+        #if canImport(UIKit)
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.flatMap(\.windows).first(where: \.isKeyWindow) ?? scenes.first?.windows.first ?? ASPresentationAnchor()
+        #else
+        return NSApplication.shared.keyWindow ?? ASPresentationAnchor()
+        #endif
     }
 }
+
+/// Hands the sign-in sheet the window captured on the main actor when it opened.
+private final class AnchorProvider: NSObject, ASWebAuthenticationPresentationContextProviding {
+    let anchor: ASPresentationAnchor
+    init(anchor: ASPresentationAnchor) { self.anchor = anchor }
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor { anchor }
+}
+#endif

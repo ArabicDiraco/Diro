@@ -51,7 +51,7 @@ final class LoginViewController: UIViewController, UITextFieldDelegate {
         buildBody()
         render(animated: false)
 
-        if let email = DiracoServices.auth?.currentSession?.user.email {
+        if let email = DiracoServices.auth.user?.email {
             emailField.text = email
         }
     }
@@ -265,23 +265,21 @@ final class LoginViewController: UIViewController, UITextFieldDelegate {
         }
         showError(nil)
         isLoading = true
-        let email = emailField.text ?? ""
         Task { @MainActor in
             defer { isLoading = false }
             do {
-                guard let user = try await DiracoServices.signIn(over: view.window, email: email) else {
-                    #if DEBUG
-                    onSignedIn?(nil)   // no broker configured: open the sandbox
-                    #else
-                    showError("Sign-in is unavailable right now.")
-                    #endif
-                    return
-                }
-                onSignedIn?(user)
-            } catch DiracoError.cancelled {
+                onSignedIn?(try await DiracoServices.signIn())
+            } catch let error as DiracoAuthError where error.code == .cancelled {
                 // The person closed the sheet: stay on step 2.
+            } catch let error as DiracoAuthError where error.code == .accessDenied {
+                showError("You declined access for Diro. Sign in again to continue.")
             } catch {
-                showError("Unable to open the sign-in page. Please try again.")
+                #if DEBUG
+                print("[Auth] sign-in failed (\(error)); Debug build: opening the sandbox")
+                onSignedIn?(nil)   // as before: Debug builds still reach the sample screens
+                #else
+                showError("Unable to sign in right now. Please try again.")
+                #endif
             }
         }
     }

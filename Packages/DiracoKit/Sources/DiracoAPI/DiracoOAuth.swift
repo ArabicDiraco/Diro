@@ -5,7 +5,7 @@ import Foundation
 /// as a public client: no client secret is sent or stored.
 ///
 /// 1. `let request = oauth.authorizationRequest(scopes: ["news:read"])`
-/// 2. Open `request.url` (for example with `DiracoAuth.WebSignIn`) and receive the callback URL.
+/// 2. Open `request.url` (for example in an ASWebAuthenticationSession) and receive the callback URL.
 /// 3. `let tokens = try await oauth.exchange(callbackURL: url, for: request)`
 public struct DiracoOAuth: Sendable {
     public var baseURL: URL

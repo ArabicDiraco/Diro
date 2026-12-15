@@ -1,6 +1,5 @@
 import XCTest
 @testable import DiracoAPI
-@testable import DiracoAuth
 @testable import DiracoCore
 @testable import DiracoPay
 
@@ -37,18 +36,6 @@ final class DiracoKitTests: XCTestCase {
         XCTAssertThrowsError(try CallbackParser.code(from: URL(string: "diro://auth/callback?error=access_denied&state=s")!, expectedState: "s")) {
             XCTAssertEqual($0 as? DiracoError, .cancelled)
         }
-    }
-
-    func testSignInRequestCarriesStateAndCallback() {
-        let auth = DiracoAuth(configuration: .init(
-            startURL: URL(string: "https://diro.example.com/auth/mobile/start")!,
-            tokenURL: URL(string: "https://diro.example.com/auth/mobile/token")!,
-            callbackURL: URL(string: "diro://auth/callback")!))
-        let req = auth.signInRequest(state: "s1")
-        XCTAssertTrue(req.url.absoluteString.contains("state=s1"))
-        XCTAssertTrue(req.url.absoluteString.contains("redirect_uri=diro://auth/callback"))
-        XCTAssertEqual(auth.configuration.callbackScheme, "diro")
-        XCTAssertTrue(auth.signInRequest(state: "s2", email: "a@b.co").url.absoluteString.contains("login_hint=a@b.co"))
     }
 
     func testPaymentLinkParsing() {

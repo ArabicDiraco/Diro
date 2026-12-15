@@ -193,7 +193,7 @@ final class TransferStatusViewController: AccountScreen {
 
     private func shareProof(_ p: PaymentEngine.Payment, from source: UIView) {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Diro-proof-\(p.reference).pdf")
-        let holder = DiracoServices.auth?.currentSession?.user.name ?? "Diro customer"
+        let holder = DiracoServices.auth.user?.name ?? "Diro customer"
         do {
             try StatementPDF.proof(p, store: store, holder: holder, lines: Self.lines(p, wallet: store)).write(to: url)
             share([url], from: source)

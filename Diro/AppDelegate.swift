@@ -31,7 +31,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             if shot == "Background", let home = tabs.selectedViewController as? UINavigationController {
                 home.pushViewController(HomeBackgroundViewController(), animated: false)
             }
-        } else if let session = DiracoServices.auth?.currentSession {
+        } else if let session = DiracoServices.auth.session {
             window.rootViewController = bank(user: session.user)
         } else {
             let onboarding = OnboardingViewController()
@@ -40,7 +40,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         }
         window.makeKeyAndVisible()
         self.window = window
-        if DiracoServices.auth?.currentSession != nil { lock() }
+        if DiracoServices.auth.isSignedIn { lock() }
 
         DiroEngine.runDemo()
         DiracoServices.runDemo()
@@ -83,7 +83,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     func applicationDidEnterBackground(_ application: UIApplication) {
         leftAt = Date()
         // Always covered, so balances never show in the app switcher.
-        if DiracoServices.auth?.currentSession != nil { lock() }
+        if DiracoServices.auth.isSignedIn { lock() }
     }
 
     func applicationWillEnterForeground(_ application: UIApplication) {
