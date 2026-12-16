@@ -47,6 +47,8 @@ enum DiracoServices {
 
     /// A short-lived Diraco Pay token for the signed-in person, from the app's own server (the sign-in broker),
     /// which makes it with the service key (`POST /api/v1/diraco-pay/session`). The key never ships in the app.
+    /// The broker must send `"access": "full"`: without it the backend gives a read-only token (the one the
+    /// website uses) and refuses every change with 403 `read_only`, because changes are made only in this app.
     /// Nil until the broker offers it.
     static func diroAccessToken() async -> String? {
         nil
@@ -57,6 +59,37 @@ enum DiracoServices {
     static let api: DiracoAPIClient? = apiBaseURL.map { DiracoAPIClient(baseURL: $0) }
 
     static let pay = DiracoPay(checkoutBaseURL: checkoutBaseURL)
+
+    // MARK: Log in with AUTHENTIC (through Diraco Pay)
+
+    /// "Log in with AUTHENTIC": Diraco Pay starts and verifies the sign-in (it holds the AUTHENTIC client
+    /// secret, the app never does) and hands this app a session token for its `/api/app/*` calls.
+    /// AUTHENTIC sends the person back to `diro://authentic/return` (registered in Info.plist).
+    static let authentic = DiracoPayAuthentic(baseURL: pay.siteURL)
+
+    /// The Diraco Pay session from "Log in with AUTHENTIC", in the Keychain on this phone only.
+    static let paySessionStore = DiracoPaySessionStore()
+
+    /// Posted when AUTHENTIC sends the person back to the app, so the sign-in screen asks Diraco Pay right away.
+    static let authenticReturned = Notification.Name("DiroAuthenticReturned")
+
+    /// Posted when the Diraco Pay session has ended (the Wireless Gateway was refused): sign out and show the sign-in.
+    static let signInAgain = Notification.Name("DiroSignInAgain")
+
+    /// The person signed in with AUTHENTIC, as Diraco Pay knows them (checked with the session token).
+    @MainActor
+    static func authenticUser(for session: DiracoPayAuthentic.Session) async -> DiracoUser {
+        let me = try? await authentic.me(session)
+        return DiracoUser(id: session.userID, email: me?.email ?? session.email, name: me?.displayName,
+                          amr: ["hwk", "face"])
+    }
+
+    /// Forgets every session on this phone: Sign in with DIRACO and the Diraco Pay session from AUTHENTIC.
+    @MainActor
+    static func signOut() async {
+        paySessionStore.save(nil)
+        await auth.signOut()
+    }
 
     // MARK: Links that open the app
 

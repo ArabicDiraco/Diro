@@ -15,5 +15,13 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Wireless Gateway: the computer on the same Wi-Fi or Personal Hotspot is reached over the local network.
+	     Diro checks the permission by advertising and browsing its own Bonjour service (_dirowave._tcp). -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Diro uses your local network to connect the Wireless Gateway to your computer on the same Wi-Fi or Personal Hotspot. Files go straight between the two.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_dirowave._tcp</string>
+	</array>
 </dict>
 </plist>

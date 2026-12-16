@@ -1,0 +1,3 @@
+ArabicDiraco/authenticatie 4bff5e7b94ddb3c11dae2539a94bf16a3fc15986 (sdk/swift/AuthenticLogin/Sources/AuthenticLogin/AuthenticLogin.swift)
+Only the Foundation part is vendored (link checks and the return hint). The SwiftUI button needs iOS 16 and is not used:
+the Diro sign-in screen is UIKit and draws its own button.

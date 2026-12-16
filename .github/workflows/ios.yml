@@ -68,7 +68,8 @@ jobs:
           # name, screen, Home background, language
           for shot in "Home Home blue en" "Payments Payments blue en" "Cards Cards blue en" "HomeSunset Home sunset en" \
                       "Background Background night en" "Home-ar Home blue ar" "Payments-ar Payments blue ar" \
-                      "Cards-fr Cards blue fr" "Profile-nl Profile blue nl" "Home-es Home oasis es"; do
+                      "Cards-fr Cards blue fr" "Profile-nl Profile blue nl" "Home-es Home oasis es" \
+                      "Gateway Gateway blue en" "Gateway-nl Gateway blue nl"; do
             set -- $shot
             xcrun simctl launch --terminate-running-process "$DEV" "$BID" -DiroScreenshot $2 -DiroHomeBackground $3 \
               -AppleLanguages "($4)" -AppleLocale "$4_AE"
