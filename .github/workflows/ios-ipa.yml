@@ -1,0 +1,126 @@
+name: iOS IPA
+
+# Builds Diro for a real iPhone (arm64, Release) and uploads an .ipa as a workflow artifact.
+#
+# Without signing secrets: an UNSIGNED Diro-unsigned.ipa. Install it with a tool that signs it with your
+# own Apple ID (for example Sideloadly or AltStore). With a free Apple ID the app runs for 7 days;
+# universal links and passkeys (associated domains) do not work in that build.
+#
+# With signing secrets (all four set), also a SIGNED Diro.ipa for the devices in your provisioning profile:
+#   IOS_CERTIFICATE_P12_BASE64   the Apple Development or Distribution certificate (.p12), base64
+#   IOS_CERTIFICATE_PASSWORD     its password
+#   IOS_PROVISION_PROFILE_BASE64 the .mobileprovision (Development or Ad Hoc, with your iPhone's UDID), base64
+#   IOS_TEAM_ID                  your Apple team id (10 characters)
+# and the repository variables IOS_BUNDLE_ID (the app id in the profile) and IOS_EXPORT_METHOD
+# (development or ad-hoc; default development).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/**']
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    name: Build IPA
+    runs-on: macos-15
+    env:
+      HAS_SIGNING: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 != '' && secrets.IOS_PROVISION_PROFILE_BASE64 != '' && secrets.IOS_TEAM_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode (iOS 26 SDK)
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Unsigned build for iPhone
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Diro.xcodeproj -scheme Diro -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name Diro.app | head -1)
+          rm -rf ipa && mkdir -p ipa/Payload && cp -R "$APP" ipa/Payload/
+          (cd ipa && zip -qry ../Diro-unsigned.ipa Payload)
+          ls -lh Diro-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Diro-unsigned-ipa
+          path: Diro-unsigned.ipa
+          retention-days: 14
+
+      - name: Install the certificate and profile
+        if: env.HAS_SIGNING == 'true'
+        env:
+          P12: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+        run: |
+          KC=$RUNNER_TEMP/signing.keychain-db
+          KC_PASS=$(uuidgen)
+          echo "$P12" | base64 --decode > $RUNNER_TEMP/cert.p12
+          echo "$PROFILE" | base64 --decode > $RUNNER_TEMP/profile.mobileprovision
+          security create-keychain -p "$KC_PASS" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KC_PASS" "$KC"
+          security import $RUNNER_TEMP/cert.p12 -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KC_PASS" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          security cms -D -i $RUNNER_TEMP/profile.mobileprovision > $RUNNER_TEMP/profile.plist
+          UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' $RUNNER_TEMP/profile.plist)
+          NAME=$(/usr/libexec/PlistBuddy -c 'Print Name' $RUNNER_TEMP/profile.plist)
+          cp $RUNNER_TEMP/profile.mobileprovision ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision
+          echo "PROFILE_NAME=$NAME" >> $GITHUB_ENV
+
+      - name: Signed archive and export
+        if: env.HAS_SIGNING == 'true'
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+          METHOD: ${{ vars.IOS_EXPORT_METHOD || 'development' }}
+        run: |
+          set -o pipefail
+          test -n "$BUNDLE_ID" || { echo "Set the repository variable IOS_BUNDLE_ID"; exit 1; }
+          xcodebuild archive \
+            -project Diro.xcodeproj -scheme Diro -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build-signed \
+            -archivePath $RUNNER_TEMP/Diro.xcarchive \
+            DEVELOPMENT_TEAM="$TEAM_ID" PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            CODE_SIGN_STYLE=Manual PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+            | tee archive.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
+          grep -q "ARCHIVE SUCCEEDED" archive.log
+          cat > $RUNNER_TEMP/export.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>$METHOD</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>provisioningProfiles</key><dict><key>$BUNDLE_ID</key><string>$PROFILE_NAME</string></dict>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath $RUNNER_TEMP/Diro.xcarchive \
+            -exportOptionsPlist $RUNNER_TEMP/export.plist -exportPath signed
+          ls -lh signed
+
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_SIGNING == 'true'
+        with:
+          name: Diro-signed-ipa
+          path: signed/*.ipa
+          retention-days: 14
+
+      - name: Remove the signing keychain
+        if: always() && env.HAS_SIGNING == 'true'
+        run: security delete-keychain $RUNNER_TEMP/signing.keychain-db || true
