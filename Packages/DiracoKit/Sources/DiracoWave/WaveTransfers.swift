@@ -8,7 +8,7 @@ import Foundation
 public enum WaveTransferState: String, Sendable {
     case hashing, queued, offered, sending, receiving, verifying, done, failed, rejected, cancelled, interrupted
 
-    var isActive: Bool {
+    public var isActive: Bool {
         switch self {
         case .hashing, .queued, .offered, .sending, .receiving, .verifying, .interrupted: return true
         default: return false

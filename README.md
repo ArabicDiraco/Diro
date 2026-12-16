@@ -342,6 +342,28 @@ opens the web checkout, as before.
   `com.example.Diro`) in Signing & Capabilities. Test on a device; Apple caches the site file, so
   a new install may take a moment to pick it up. The `diro://` link works without any of this.
 
+## Wireless Gateway
+
+Profile › Wireless Gateway turns this iPhone into the gateway for the Diraco Pay website
+(`pay.diraco.com/gateway`). The computer shows a round AUTHENTIC code; you scan it with the AUTHENTIC
+app and approve, both screens show the same six-digit code, and the computer then opens your bank
+(view only) through this iPhone. Files (PDF, PNG, JPEG, HEIC, CSV, up to 100 MB) move straight between
+the two over Wi-Fi or Personal Hotspot, in 48 KB chunks checked with SHA-256, and resume after a drop.
+
+- `Packages/DiracoKit/Sources/DiracoWave`: the DWP/1 protocol, sessions, transfers, inbox, the gateway
+  state machine and the connectivity checks (local network, internet, Diraco Pay, AUTHENTIC, bank).
+- `Packages/DiracoKit/Sources/DiracoWaveRTC`: the WebRTC data channel (no STUN/TURN, host candidates
+  only, cellular excluded). There is no HTTP server on the iPhone: browsers can't trust a certificate
+  for a local IP, so the link is WebRTC (DTLS) with the keys bound to the AUTHENTIC approval.
+- `Diro/Bank/WirelessGatewayViewController.swift`: the screen. Needs the Local Network permission
+  (`NSLocalNetworkUsageDescription`, Bonjour `_dirowave._tcp` to detect it).
+- iOS pauses apps in the background, so the gateway stops when you leave Diro; keep it open.
+- A failed pairing locks Wireless for an hour; a second one blocks Wireless and sending money and opens
+  a fraud case (3 hours to 30 days). Tests: `swift test` in `Packages/DiracoKit` (DiracoWaveTests).
+
+Third-party: [stasel/WebRTC](https://github.com/stasel/WebRTC) 159.0.0, a build of Google's WebRTC,
+BSD 3-Clause licence (© The WebRTC project authors); its licence and patent grant ship in the package.
+
 ## DIRACO SDKs
 
 `Packages/DiracoKit` is a local Swift package linked into the app with three products:

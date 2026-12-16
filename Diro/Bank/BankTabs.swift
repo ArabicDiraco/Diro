@@ -282,6 +282,8 @@ final class ProfileViewController: AccountScreen {
         add(SoftGroup([
             AccountRow(icon: "lock", title: "Security", detail: profile.appLock ? "\(AppLock.methodName) is on" : "Face ID, devices, password",
                        onTap: { [weak self] in self?.navigationController?.pushViewController(SecurityViewController(), animated: true) }),
+            AccountRow(icon: "wifi", title: "Wireless Gateway", detail: "Your bank on a computer, through this iPhone",
+                       onTap: { [weak self] in self?.navigationController?.pushViewController(WirelessGatewayViewController(), animated: true) }),
             AccountRow(icon: "icon-info", title: "Notifications", detail: unread == 0 ? "All read" : "\(unread) new",
                        onTap: { [weak self] in self?.navigationController?.pushViewController(NotificationsViewController(), animated: true) }),
             AccountRow(icon: "icon-contacts", title: "Help and support", detail: "Chat, tickets, report fraud",

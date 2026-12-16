@@ -73,6 +73,9 @@ enum DiracoServices {
     /// Posted when AUTHENTIC sends the person back to the app, so the sign-in screen asks Diraco Pay right away.
     static let authenticReturned = Notification.Name("DiroAuthenticReturned")
 
+    /// Posted when the Diraco Pay session has ended (the Wireless Gateway was refused): sign out and show the sign-in.
+    static let signInAgain = Notification.Name("DiroSignInAgain")
+
     /// The person signed in with AUTHENTIC, as Diraco Pay knows them (checked with the session token).
     @MainActor
     static func authenticUser(for session: DiracoPayAuthentic.Session) async -> DiracoUser {

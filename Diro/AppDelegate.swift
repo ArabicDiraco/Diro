@@ -31,6 +31,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             if shot == "Background", let home = tabs.selectedViewController as? UINavigationController {
                 home.pushViewController(HomeBackgroundViewController(), animated: false)
             }
+            if shot == "Gateway", let profile = tabs.viewControllers?.last as? UINavigationController {
+                tabs.selectedViewController = profile
+                profile.pushViewController(WirelessGatewayViewController(), animated: false)
+            }
         } else if let session = DiracoServices.auth.session {
             window.rootViewController = bank(user: session.user)
         } else {
@@ -41,6 +45,11 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         window.makeKeyAndVisible()
         self.window = window
         if DiracoServices.auth.isSignedIn { lock() }
+        // The Diraco Pay session ended (the Wireless Gateway was refused): sign out and sign in again.
+        NotificationCenter.default.addObserver(forName: DiracoServices.signInAgain, object: nil, queue: .main) { [weak self] _ in
+            Task { await DiracoServices.signOut() }
+            self?.showLogin()
+        }
 
         DiroEngine.runDemo()
         DiracoServices.runDemo()
@@ -79,9 +88,22 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
     /// When Diro went to the background: within the auto-lock delay it opens without Face ID.
     private var leftAt: Date?
+    /// Time to tell Diraco Pay that the Wireless Gateway stopped, after Diro left the screen.
+    private var gatewayStopTask = UIBackgroundTaskIdentifier.invalid
+
+    private func endGatewayStopTask() {
+        guard gatewayStopTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(gatewayStopTask)
+        gatewayStopTask = .invalid
+    }
 
     func applicationDidEnterBackground(_ application: UIApplication) {
         leftAt = Date()
+        // iOS suspends Diro now, so the Wireless Gateway stops; a few seconds let it tell Diraco Pay.
+        endGatewayStopTask()
+        gatewayStopTask = application.beginBackgroundTask(withName: "Wireless Gateway") { [weak self] in self?.endGatewayStopTask() }
+        WirelessGatewayService.appDidEnterBackground()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.endGatewayStopTask() }
         // Always covered, so balances never show in the app switcher.
         if DiracoServices.auth.isSignedIn { lock() }
     }
