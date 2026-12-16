@@ -269,7 +269,7 @@ final class WirelessGatewayViewController: AccountScreen, UIDocumentPickerDelega
     private func checkRow(_ icon: String, _ title: String, _ detail: String, ok: Bool, checked: Bool) -> UIView {
         let mark: UILabel
         if !checked {
-            mark = Bank.label("Not checked", .semibold, 12, color: Bank.muted, style: .caption1)
+            mark = Bank.label("—", .semibold, 12, color: Bank.muted, style: .caption1)
         } else {
             mark = Bank.label(ok ? "OK" : "Not OK", .semibold, 12, color: ok ? Bank.green : Bank.red, style: .caption1)
         }
