@@ -187,7 +187,7 @@ extension VerificationViewController {
             message = "Diraco Pay checks your details before the account opens. Until then you see sample data."
             button = BankButton("Check again", icon: "arrow.clockwise", style: .outline, size: 15)
             button.addAction(UIAction { _ in Task { await BankConnection.refresh() } }, for: .touchUpInside)
-        case .none, .unknown:
+        case .noAccount, .unknown:
             title = "Open your Diro account"
             message = "A few details and Diraco Pay checks them. Until your account is open you see sample data."
             button = BankButton("Open account", icon: "person.badge.plus", size: 15)

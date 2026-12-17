@@ -222,7 +222,7 @@ enum BankConnection {
     /// Posted when the customer or its status changed, so screens that show the bank load again.
     static let changed = Notification.Name("DiroBankConnectionChanged")
 
-    enum Status: String { case unknown, none, pending, active }
+    enum Status: String { case unknown, noAccount, pending, active }
 
     /// The active customer the bank screens use; nil while there is none (sandbox).
     static var reference: String? {
@@ -270,10 +270,10 @@ enum BankConnection {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = try JSONSerialization.data(withJSONObject: body)
         }
-        guard let (data, response) = try? await URLSession.shared.data(for: req),
-              let status = (response as? HTTPURLResponse)?.statusCode else { throw Failure.offline }
+        guard let reply = try? await URLSession.shared.data(for: req),
+              let status = (reply.1 as? HTTPURLResponse)?.statusCode else { throw Failure.offline }
         if status == 401 { throw Failure.signedOut }
-        return (data, status)
+        return (reply.0, status)
     }
 
     /// Looks the customer up again. Keeps what it knew when the network is down.
@@ -288,7 +288,7 @@ enum BankConnection {
             } else if let waiting = list.first(where: { $0.status == "pending" }) {
                 store(reference: waiting.reference, status: .pending)
             } else {
-                store(reference: nil, status: .none)
+                store(reference: nil, status: .noAccount)
             }
         } catch Failure.signedOut {
             forget()
