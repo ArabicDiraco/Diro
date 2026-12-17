@@ -37,6 +37,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             }
         } else if let session = DiracoServices.auth.session {
             window.rootViewController = bank(user: session.user)
+        } else if let pay = DiracoServices.paySessionStore.load(), !pay.isExpired {
+            // Logged in with AUTHENTIC earlier: straight to the bank.
+            window.rootViewController = bank(user: DiracoUser(id: pay.userID, email: pay.email, amr: ["hwk", "face"]))
         } else {
             let onboarding = OnboardingViewController()
             onboarding.onFinish = { [weak self] in self?.showLogin() }
@@ -44,7 +47,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         }
         window.makeKeyAndVisible()
         self.window = window
-        if DiracoServices.auth.isSignedIn { lock() }
+        if DiracoServices.auth.isSignedIn || DiracoServices.hasPaySession { lock() }
+        // Which Diraco Pay customer to use; the bank screens load again when it changes.
+        if DiracoServices.hasPaySession { Task { await BankConnection.refresh() } }
         // The Diraco Pay session ended (the Wireless Gateway was refused): sign out and sign in again.
         NotificationCenter.default.addObserver(forName: DiracoServices.signInAgain, object: nil, queue: .main) { [weak self] _ in
             Task { await DiracoServices.signOut() }
@@ -105,7 +110,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         WirelessGatewayService.appDidEnterBackground()
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.endGatewayStopTask() }
         // Always covered, so balances never show in the app switcher.
-        if DiracoServices.auth.isSignedIn { lock() }
+        if DiracoServices.auth.isSignedIn || DiracoServices.hasPaySession { lock() }
     }
 
     func applicationWillEnterForeground(_ application: UIApplication) {

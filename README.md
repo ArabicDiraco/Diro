@@ -170,10 +170,9 @@ After sign-in the app opens five tabs, Home, Payments, Activity, Cards and Profi
   ("AED 40.00 received from Omar").
   Backend calls: `GET`/`POST /api/v1/diro/accounts/{reference}/pay-link` and
   `GET …/transactions` on the Diraco Pay backend. They need a short-lived token for the signed-in
-  person, made with the Diraco Pay service key (`POST /api/v1/diraco-pay/session`), so the app's own
-  server (the sign-in broker) must do that and give the token to `DiracoServices.diroAccessToken()`;
-  the key never ships in the app. Until `diroAccountBaseURL` and `diroAccountReference` are set in
-  `DiracoServices.swift`, it is sandbox: a sample token and *Simulate a payment*.
+  person, made with the Diraco Pay service key (`POST /api/v1/diraco-pay/session`). The Pay site does that
+  (see *Connected to Diraco Pay* below); the key never ships in the app. Until you log in with AUTHENTIC
+  and your Diro account is open, it is sandbox: a sample token and *Simulate a payment*.
 - **Contacts** (`ContactsViewController`, `docs/screens/16-contacts.png`): search by name or IBAN,
   each contact with initials, name and masked IBAN; tap to send money, + to add one (name and IBAN,
   roughly checked; only the last four digits are kept on screen).
@@ -270,7 +269,7 @@ From Payments (*More ways to pay*), the Home ••• menu and *More options*, 
   a monthly limit; online only. Freeze or delete one without touching the others.
 
 Every confirm screen makes one idempotency key, so a double tap or a retry pays once. All of this is sandbox until
-Diraco Pay banking is connected (`bankingCustomerReference` in `DiracoServices.swift`); then accounts, exchange,
+Diraco Pay banking is connected (see *Connected to Diraco Pay*); then accounts, exchange,
 beneficiaries and transfers abroad go to `/api/v1/banking` (`Bank/BankingAPI.swift`). Scheduled payments, direct
 debits and requests between users have no backend endpoints yet. What the backend and a licensed partner must do
 (KYC/AML, sanctions screening, monitoring, ledger, reconciliation, audit, card issuing, payment rails, licences):
@@ -341,6 +340,31 @@ opens the web checkout, as before.
 - Associated Domains needs a paid Apple Developer team: set your team and a real bundle ID (not
   `com.example.Diro`) in Signing & Capabilities. Test on a device; Apple caches the site file, so
   a new install may take a moment to pick it up. The `diro://` link works without any of this.
+
+## Connected to Diraco Pay
+
+```
+Diro app ──AUTHENTIC session──▶ Diraco Pay site (pay.diraco.com)  ──full-access token──▶ Diraco Pay backend (private)
+   │                             /api/app/authentic/*  sign in            /api/v1/banking/customers/{ref}/…
+   │                             /api/app/backend/api/v1/…  banking  ──▶  /api/v1/diro/accounts/{ref}/…
+   └──links──▶ Diro checkout (diro.diraco.com, repo DiracoDiro) ── service key ──▶ backend payment links
+```
+
+- **Sign in:** *Log in with AUTHENTIC* gives the app a Diraco Pay session (Keychain, this phone only). It is the
+  token `DiracoServices.diroAccessToken()` returns.
+- **Banking and receiving money:** the app calls `https://pay.diraco.com/api/app/backend/api/v1/…`. The Pay site
+  checks the session, swaps it for a short-lived backend token with full access (made with the service key), and
+  forwards the call. Only the app's own routes pass (`banking/customers…`, `diro/accounts/{ref}…`,
+  `users/me/security/revoke-all`); staff routes don't. The backend stays private.
+- **Which customer:** after the sign-in, and at each launch, `BankConnection` asks for your customers
+  (`GET /api/v1/banking/customers`) and keeps your active personal one. Without one, Profile › Identity verification
+  offers *Open your Diro account* (name, date of birth, country, phone, currency; `POST /api/v1/banking/customers`).
+  Diraco Pay screens the person and a compliance officer approves it; until then the screens stay in the sandbox and
+  the panel says the account is being checked.
+- **Addresses:** `DiroPaySiteURL` and `DiroCheckoutURL` in `Diro/Info.plist`. For a test build, point them at your
+  own computer (for example `http://192.168.1.20:3003` for the Pay site and `:3006` for Diro); plain http is accepted
+  only for local network addresses.
+- Signing in with DIRACO (auth.diraco.com) alone gives no Diraco Pay session, so the bank stays in the sandbox.
 
 ## Wireless Gateway
 

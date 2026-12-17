@@ -367,6 +367,8 @@ final class LoginViewController: UIViewController, UITextFieldDelegate {
                 }
             case .approved(let session):
                 DiracoServices.paySessionStore.save(session)
+                // Find this person's Diraco Pay customer, so the bank screens use the real backend.
+                await BankConnection.refresh()
                 let user = await DiracoServices.authenticUser(for: session)
                 onSignedIn?(user)
                 return

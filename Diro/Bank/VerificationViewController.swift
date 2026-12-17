@@ -14,6 +14,7 @@ final class VerificationViewController: AccountScreen {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override func render() {
+        if let panel = diroAccountPanel() { add(panel, 24) }
         let s = profile.verificationSummary
         let status = Bank.label(s.title, .heavy, 26, color: Bank.text, style: .title1)
         let count = Bank.label("\(s.done) of \(s.total) steps sent", .regular, 14, color: Bank.muted, style: .subheadline)
@@ -170,5 +171,110 @@ final class VerificationStepViewController: AccountScreen, UIImagePickerControll
             self?.navigationController?.popViewController(animated: true)
         })
         present(done, animated: true)
+    }
+}
+
+extension VerificationViewController {
+    /// Logged in with AUTHENTIC but no active Diro account yet: open one, or see that it's being checked.
+    fileprivate func diroAccountPanel() -> UIView? {
+        guard DiracoServices.hasPaySession else { return nil }
+        let title: String, message: String, button: BankButton
+        switch BankConnection.status {
+        case .active:
+            return nil
+        case .pending:
+            title = "Your Diro account is being checked"
+            message = "Diraco Pay checks your details before the account opens. Until then you see sample data."
+            button = BankButton("Check again", icon: "arrow.clockwise", style: .outline, size: 15)
+            button.addAction(UIAction { _ in Task { await BankConnection.refresh() } }, for: .touchUpInside)
+        case .none, .unknown:
+            title = "Open your Diro account"
+            message = "A few details and Diraco Pay checks them. Until your account is open you see sample data."
+            button = BankButton("Open account", icon: "person.badge.plus", size: 15)
+            button.addAction(UIAction { [weak self] _ in
+                self?.navigationController?.pushViewController(OpenDiroAccountViewController(), animated: true)
+            }, for: .touchUpInside)
+        }
+        return PanelView(Bank.vstack([
+            Bank.label(title, .bold, 18, color: Bank.text, style: .headline, lines: 0),
+            Bank.label(message, .regular, 14, color: Bank.muted, style: .subheadline, lines: 0),
+            button,
+        ], spacing: 10), padding: 18, color: Bank.panel, radius: 20)
+    }
+}
+
+/// Opens a personal Diro account at Diraco Pay: legal name, date of birth, country, phone and the first account's
+/// currency. Diraco Pay screens the person and a compliance officer approves the account before it opens.
+final class OpenDiroAccountViewController: AccountScreen {
+    private let name = MoneyUI.field("Full name, as on your ID", label: "Full name")
+    private let country = MoneyUI.field("Country code, such as AE", label: "Country")
+    private let phone = MoneyUI.field("Phone (optional)", keyboard: .phonePad, label: "Phone")
+    private let birth = UIDatePicker()
+    private var currency = "AED"
+    private var busy = false
+
+    init() { super.init(title: "Open your account") }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func render() {
+        name.0.textContentType = .name
+        name.0.autocapitalizationType = .words
+        country.0.autocapitalizationType = .allCharacters
+        if country.0.text?.isEmpty ?? true { country.0.text = "AE" }
+        phone.0.textContentType = .telephoneNumber
+        birth.datePickerMode = .date
+        birth.preferredDatePickerStyle = .compact
+        birth.maximumDate = Calendar.current.date(byAdding: .year, value: -18, to: Date())
+        birth.minimumDate = Calendar.current.date(from: DateComponents(year: 1900, month: 1, day: 1))
+        if birth.date > (birth.maximumDate ?? Date()) { birth.date = birth.maximumDate ?? Date() }
+        birth.accessibilityLabel = "Date of birth"
+
+        add(caption("YOUR DETAILS"), 8)
+        add(name.1, 10)
+        add(Bank.hstack([Bank.label("Date of birth", .regular, 16, color: Bank.text), UIView(), birth], spacing: 8, alignment: .center), 10)
+        add(country.1, 10)
+        add(phone.1, 20)
+        add(caption("FIRST ACCOUNT"), 8)
+        add(MoneyUI.picker("Currency", current: currency, options: ["AED", "EUR", "USD", "GBP"]) { [weak self] picked in
+            self?.currency = picked
+            self?.redraw()
+        }, 24)
+        let go = BankButton(busy ? "Opening…" : "Open account", size: 16)
+        go.isEnabled = !busy
+        go.addAction(UIAction { [weak self] _ in self?.submit() }, for: .touchUpInside)
+        add(go, 12)
+        add(MoneyUI.footnote("You must be 18 or older. Diraco Pay checks who you are and screens the name against "
+                             + "sanctions lists; a compliance officer then opens the account. Sandbox: no money moves."), 0)
+    }
+
+    private func redraw() {
+        let keep = (name.0.text, country.0.text, phone.0.text)
+        content.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        render()
+        (name.0.text, country.0.text, phone.0.text) = keep
+    }
+
+    private func submit() {
+        let legal = (name.0.text ?? "").trimmingCharacters(in: .whitespaces)
+        let code = (country.0.text ?? "").trimmingCharacters(in: .whitespaces).uppercased()
+        guard legal.count >= 2 else { return notice("Check your name", "Enter your full name as it is on your ID.") }
+        guard code.range(of: "^[A-Z]{2}$", options: .regularExpression) != nil else {
+            return notice("Check the country", "Use the two-letter country code, such as AE.")
+        }
+        let number = (phone.0.text ?? "").trimmingCharacters(in: .whitespaces)
+        busy = true
+        redraw()
+        Task { @MainActor in
+            do {
+                try await BankConnection.open(legalName: legal, dateOfBirth: birth.date, country: code, phone: number, currency: currency)
+                busy = false
+                navigationController?.popViewController(animated: true)
+            } catch {
+                busy = false
+                redraw()
+                MoneyUI.errorAlert(error, on: self)
+            }
+        }
     }
 }

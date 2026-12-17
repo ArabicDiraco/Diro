@@ -15,8 +15,22 @@ enum DiracoServices {
     /// DIRACO API, for example `https://api.diraco.com`. Nil skips the API calls.
     static let apiBaseURL: URL? = nil
 
-    /// Diro checkout, where payment links are paid. Replace with your Diro address.
-    static let checkoutBaseURL = URL(string: "https://diro.diraco.com")!
+    /// Diro checkout (the DiracoDiro site), where payment links are paid. `DiroCheckoutURL` in Info.plist.
+    static let checkoutBaseURL = configuredURL("DiroCheckoutURL") ?? URL(string: "https://diro.diraco.com")!
+
+    /// The Diraco Pay site: "Log in with AUTHENTIC", the Wireless Gateway, and the app's way to the banking backend.
+    /// `DiroPaySiteURL` in Info.plist. A test build can point both at a local server (http on the local network only).
+    static let paySiteURL = configuredURL("DiroPaySiteURL") ?? URL(string: "https://pay.diraco.com")!
+
+    /// An address from Info.plist: https anywhere, http only for this Mac or the local network (simulator and dev).
+    private static func configuredURL(_ key: String) -> URL? {
+        guard let text = Bundle.main.object(forInfoDictionaryKey: key) as? String, !text.isEmpty,
+              let url = URL(string: text), let host = url.host?.lowercased() else { return nil }
+        if url.scheme == "https" { return url }
+        let local = host == "localhost" || host == "127.0.0.1" || host.hasSuffix(".local")
+            || host.hasPrefix("10.") || host.hasPrefix("192.168.")
+        return url.scheme == "http" && local ? url : nil
+    }
 
     /// Sign in with DIRACO: this app's registration on the DIRACO Auth server (public client, PKCE, no secret).
     /// Each DIRACO app has its own client id; Diro on iPhone is `diraco-diro-ios`. Registered with:
@@ -29,13 +43,14 @@ enum DiracoServices {
     /// The DIRACO auth platform (forgot password, sign up, account settings).
     static let authSiteURL = URL(string: "https://auth.diraco.com")!
 
-    /// Diraco Pay backend for receiving money (`/api/v1/diro/accounts/…`), and your account reference there.
-    /// Nil keeps Receive money in the sandbox (sample pay link, "Simulate a payment").
-    static let diroAccountBaseURL: URL? = nil
-    static let diroAccountReference: String? = nil
-    /// Your customer reference in Diraco Pay banking (`/api/v1/banking/customers/{ref}`), on the same backend.
-    /// Nil keeps accounts, exchange, beneficiaries, transfers abroad and virtual cards in the sandbox.
-    static let bankingCustomerReference: String? = nil
+    /// The Diraco Pay backend as the app reaches it: through the Pay site (`/api/app/backend/api/v1/…`), which checks
+    /// the app's AUTHENTIC session and forwards the call with a full-access banking token made on the server. The
+    /// backend itself stays private, and its tokens and the service key never reach the phone.
+    static let diroAccountBaseURL: URL? = paySiteURL.appendingPathComponent("api/app/backend")
+    /// Your customer in Diraco Pay (`/api/v1/diro/accounts/{ref}` and `/api/v1/banking/customers/{ref}`), found after
+    /// you log in with AUTHENTIC (`BankConnection`). Nil (signed out, or no Diro account yet) keeps the sandbox.
+    static var diroAccountReference: String? { BankConnection.reference }
+    static var bankingCustomerReference: String? { BankConnection.reference }
     /// "test" until DIRO is approved for live payments.
     static let diroMode = "test"
     /// Passkeys: the relying party (auth.diraco.com) and the auth API that makes and checks the challenges
@@ -45,20 +60,25 @@ enum DiracoServices {
     static let passkeyRelyingParty: String? = nil
     static let authAPIBaseURL: URL? = nil
 
-    /// A short-lived Diraco Pay token for the signed-in person, from the app's own server (the sign-in broker),
-    /// which makes it with the service key (`POST /api/v1/diraco-pay/session`). The key never ships in the app.
-    /// The broker must send `"access": "full"`: without it the backend gives a read-only token (the one the
-    /// website uses) and refuses every change with 403 `read_only`, because changes are made only in this app.
-    /// Nil until the broker offers it.
+    /// The token for `diroAccountBaseURL`: the Diraco Pay session from "Log in with AUTHENTIC". The Pay site is the
+    /// sign-in broker: it swaps this session for a short-lived backend token with `"access": "full"` (made with the
+    /// service key, `POST /api/v1/diraco-pay/session`), so changes to money work from the app. Nil when signed out.
     static func diroAccessToken() async -> String? {
-        nil
+        guard let session = paySessionStore.load(), !session.isExpired else { return nil }
+        return session.token
+    }
+
+    /// Signed in with "Log in with AUTHENTIC" on this phone, and the session is still valid.
+    static var hasPaySession: Bool {
+        guard let session = paySessionStore.load() else { return false }
+        return !session.isExpired
     }
 
     // MARK: Clients
 
     static let api: DiracoAPIClient? = apiBaseURL.map { DiracoAPIClient(baseURL: $0) }
 
-    static let pay = DiracoPay(checkoutBaseURL: checkoutBaseURL)
+    static let pay = DiracoPay(checkoutBaseURL: checkoutBaseURL, siteURL: paySiteURL)
 
     // MARK: Log in with AUTHENTIC (through Diraco Pay)
 
@@ -88,6 +108,7 @@ enum DiracoServices {
     @MainActor
     static func signOut() async {
         paySessionStore.save(nil)
+        BankConnection.forget()
         await auth.signOut()
     }
 
@@ -185,5 +206,117 @@ enum DiracoServices {
                 print("[API]  error: \(error)")
             }
         }
+    }
+}
+
+/// Which Diraco Pay customer this phone works with, found after "Log in with AUTHENTIC".
+///
+/// Asks the backend (through the Pay site) for the person's customers, `GET /api/v1/banking/customers`, and keeps the
+/// reference of their active personal customer (or else their first active one). Only that reference and its status
+/// are kept, in UserDefaults: they are no secret, and every call still needs the session. Until a customer is active the
+/// bank screens stay in the sandbox. Someone without one opens it in the app (`open`, Identity verification); Diraco Pay
+/// checks the details before it becomes active.
+enum BankConnection {
+    private static let referenceKey = "DiroBankCustomerReference"
+    private static let statusKey = "DiroBankCustomerStatus"
+    /// Posted when the customer or its status changed, so screens that show the bank load again.
+    static let changed = Notification.Name("DiroBankConnectionChanged")
+
+    enum Status: String { case unknown, none, pending, active }
+
+    /// The active customer the bank screens use; nil while there is none (sandbox).
+    static var reference: String? {
+        status == .active ? UserDefaults.standard.string(forKey: referenceKey) : nil
+    }
+
+    static var status: Status {
+        Status(rawValue: UserDefaults.standard.string(forKey: statusKey) ?? "") ?? .unknown
+    }
+
+    static func forget() { store(reference: nil, status: .unknown) }
+
+    private static func store(reference: String?, status: Status) {
+        let d = UserDefaults.standard
+        guard d.string(forKey: referenceKey) != reference || self.status != status else { return }
+        if let reference = reference { d.set(reference, forKey: referenceKey) } else { d.removeObject(forKey: referenceKey) }
+        d.set(status.rawValue, forKey: statusKey)
+        NotificationCenter.default.post(name: changed, object: nil)
+    }
+
+    private struct Membership: Decodable {
+        let reference: String
+        let type: String
+        let status: String
+    }
+
+    enum Failure: LocalizedError {
+        case signedOut, offline, refused(String)
+        var errorDescription: String? {
+            switch self {
+            case .signedOut: return "Log in with AUTHENTIC again."
+            case .offline: return "Diraco Pay can't be reached right now. Please try again."
+            case .refused(let message): return message
+            }
+        }
+    }
+
+    private static func request(_ method: String, body: [String: Any]? = nil) async throws -> (Data, Int) {
+        guard let base = DiracoServices.diroAccountBaseURL, let token = await DiracoServices.diroAccessToken() else { throw Failure.signedOut }
+        var req = URLRequest(url: base.appendingPathComponent("api/v1/banking/customers"), timeoutInterval: 20)
+        req.httpMethod = method
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        if let body = body {
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
+        guard let (data, response) = try? await URLSession.shared.data(for: req),
+              let status = (response as? HTTPURLResponse)?.statusCode else { throw Failure.offline }
+        if status == 401 { throw Failure.signedOut }
+        return (data, status)
+    }
+
+    /// Looks the customer up again. Keeps what it knew when the network is down.
+    @discardableResult
+    static func refresh() async -> Status {
+        do {
+            let (data, code) = try await request("GET")
+            guard code == 200, let list = try? JSONDecoder().decode([Membership].self, from: data) else { return status }
+            let active = list.filter { $0.status == "active" }
+            if let chosen = active.first(where: { $0.type == "personal" }) ?? active.first {
+                store(reference: chosen.reference, status: .active)
+            } else if let waiting = list.first(where: { $0.status == "pending" }) {
+                store(reference: waiting.reference, status: .pending)
+            } else {
+                store(reference: nil, status: .none)
+            }
+        } catch Failure.signedOut {
+            forget()
+        } catch {}
+        return status
+    }
+
+    /// Opens a personal Diro account (`POST /api/v1/banking/customers`). It starts as pending: Diraco Pay checks the
+    /// person (KYC and sanctions screening) and a compliance officer approves it.
+    static func open(legalName: String, dateOfBirth: Date, country: String, phone: String?, currency: String) async throws {
+        let day = DateFormatter()
+        day.calendar = Calendar(identifier: .gregorian)
+        day.locale = Locale(identifier: "en_US_POSIX")
+        day.timeZone = TimeZone(identifier: "UTC")
+        day.dateFormat = "yyyy-MM-dd"
+        var body: [String: Any] = ["type": "personal", "legalName": legalName, "dateOfBirth": day.string(from: dateOfBirth),
+                                   "countryCode": country, "currency": currency]
+        if let phone = phone, !phone.isEmpty { body["phone"] = phone }
+        let (data, code) = try await request("POST", body: body)
+        guard (200..<300).contains(code) else {
+            struct Problem: Decodable {
+                struct Inner: Decodable { let message: String?; let details: [String: [String]]? }
+                let error: Inner?
+            }
+            let problem = try? JSONDecoder().decode(Problem.self, from: data)
+            let detail = problem?.error?.details?.values.first?.first
+            throw Failure.refused(detail ?? problem?.error?.message ?? "Diraco Pay answered \(code).")
+        }
+        await refresh()
     }
 }

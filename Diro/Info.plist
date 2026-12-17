@@ -15,6 +15,17 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Where Diro connects (read by DiracoServices). A test build can use http://localhost:… or a local network
+	     address instead; ATS allows plain http only on the local network. -->
+	<key>DiroPaySiteURL</key>
+	<string>https://pay.diraco.com</string>
+	<key>DiroCheckoutURL</key>
+	<string>https://diro.diraco.com</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<!-- Wireless Gateway: the computer on the same Wi-Fi or Personal Hotspot is reached over the local network.
 	     Diro checks the permission by advertising and browsing its own Bonjour service (_dirowave._tcp). -->
 	<key>NSLocalNetworkUsageDescription</key>
