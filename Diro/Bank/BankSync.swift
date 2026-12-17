@@ -37,6 +37,10 @@ final class BankSync {
         NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in await self?.refresh() }
         }
+        // Logging in with AUTHENTIC found (or lost) the Diraco Pay customer: load the real bank, or go back to the sandbox.
+        NotificationCenter.default.addObserver(forName: BankConnection.changed, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in await self?.refresh() }
+        }
         timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.refresh(quiet: true) }
         }
