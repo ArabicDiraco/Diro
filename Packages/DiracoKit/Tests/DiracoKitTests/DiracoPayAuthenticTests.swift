@@ -5,12 +5,24 @@ import XCTest
 final class StubProtocol: URLProtocol {
     static var routes: [String: (Int, String)] = [:]
     static var sent: [URLRequest] = []
+    /// Answers used up first, before `routes`; nil is a lost connection.
+    static var queue: [(Int, String)?] = []
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         Self.sent.append(request)
+        if !Self.queue.isEmpty {
+            guard let (status, body) = Self.queue.removeFirst() else {
+                client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
+                return
+            }
+            return answer(status, body)
+        }
         let (status, body) = Self.routes[request.url?.path ?? ""] ?? (404, "{}")
+        answer(status, body)
+    }
+    private func answer(_ status: Int, _ body: String) {
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(body.utf8))
@@ -25,6 +37,7 @@ final class DiracoPayAuthenticTests: XCTestCase {
     override func setUp() {
         StubProtocol.routes = [:]
         StubProtocol.sent = []
+        StubProtocol.queue = []
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubProtocol.self]
         client = DiracoPayAuthentic(baseURL: URL(string: "https://pay.example.com")!, session: URLSession(configuration: config))
@@ -80,6 +93,51 @@ final class DiracoPayAuthenticTests: XCTestCase {
             return d
         })
         XCTAssertEqual(String(data: body, encoding: .utf8), #"{"handle":"h1"}"#)
+    }
+
+    private static let approved = #"{"status":"approved","token":"tok","tokenType":"Bearer","expiresAt":"2099-01-14T21:36:00.000Z","user":{"id":"e7e3","email":null}}"#
+
+    private func started(expiresIn seconds: TimeInterval) -> DiracoPayAuthentic.Started {
+        .init(handle: "h1", requestId: "r", appLink: URL(string: "authentic://login/x")!, displayCode: "N6Y-QME",
+              expiresAt: Date().addingTimeInterval(seconds))
+    }
+
+    func testWaitingSurvivesALostConnectionAndABusyServer() async throws {
+        StubProtocol.queue = [(200, #"{"status":"pending"}"#), nil, (502, "{}"), (200, Self.approved)]
+        let outcome = try await client.waitForOutcome(of: started(expiresIn: 60), mayAsk: { true }, pause: {})
+        guard case .approved(let session) = outcome else { return XCTFail("expected approved, got \(outcome)") }
+        XCTAssertEqual(session.token, "tok")
+        XCTAssertEqual(StubProtocol.sent.count, 4)
+    }
+
+    func testNothingIsAskedInTheBackgroundAndALateReturnStillSignsIn() async throws {
+        StubProtocol.queue = [nil, (200, Self.approved)]
+        var turns = 0
+        let outcome = try await client.waitForOutcome(of: started(expiresIn: -15), mayAsk: { turns += 1; return turns > 3 }, pause: {
+            if turns <= 3 { XCTAssertTrue(StubProtocol.sent.isEmpty) }
+        })
+        guard case .approved = outcome else { return XCTFail("expected approved, got \(outcome)") }
+        XCTAssertEqual(StubProtocol.sent.count, 2)
+    }
+
+    func testWaitingEndsAfterTheExpiry() async throws {
+        StubProtocol.queue = [(200, #"{"status":"pending"}"#)]
+        let outcome = try await client.waitForOutcome(of: started(expiresIn: -1), mayAsk: { true }, pause: {})
+        XCTAssertEqual(outcome, .expired)
+
+        StubProtocol.queue = [nil, nil, nil]
+        do {
+            _ = try await client.waitForOutcome(of: started(expiresIn: -1), maxLateFailures: 3, mayAsk: { true }, pause: {})
+            XCTFail("expected a network error")
+        } catch { XCTAssertTrue(error is URLError) }
+    }
+
+    func testWaitingStopsAtAnErrorThatWontPass() async {
+        StubProtocol.queue = [(503, "{}")]
+        do {
+            _ = try await client.waitForOutcome(of: started(expiresIn: 60), mayAsk: { true }, pause: {})
+            XCTFail("expected notConfigured")
+        } catch { XCTAssertEqual(error as? DiracoPayAuthentic.Failure, .notConfigured) }
     }
 
     func testMeSendsTheBearerTokenAndSpotsSignOut() async throws {

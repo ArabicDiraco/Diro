@@ -124,6 +124,48 @@ public struct DiracoPayAuthentic: Sendable {
         }
     }
 
+    /// Waits until the sign-in `started` ends, asking `finish` again and again.
+    ///
+    /// The person is in the AUTHENTIC app meanwhile, so this app is in the background and iOS drops its connections.
+    /// So: `finish` is only asked while `mayAsk` says the app is on screen, and a lost connection or a busy server is
+    /// tried again instead of ending the sign-in. After the expiry it still asks once more (someone may come back late
+    /// with an approval), and gives up only when `maxLateFailures` of those late calls failed too.
+    /// - Parameters:
+    ///   - mayAsk: whether the app is on screen now.
+    ///   - pause: waits before the next question; return early when AUTHENTIC sends the person back.
+    /// - Returns: `.approved`, `.rejected` or `.expired`, never `.waiting`.
+    public func waitForOutcome(of started: Started, maxLateFailures: Int = 5,
+                               mayAsk: () async -> Bool,
+                               pause: () async throws -> Void) async throws -> Outcome {
+        var lateFailures = 0
+        while true {
+            try Task.checkCancellation()
+            if await mayAsk() {
+                let late = Date() >= started.expiresAt
+                do {
+                    let outcome = try await finish(handle: started.handle)
+                    if outcome != .waiting { return outcome }
+                    if late { return .expired }
+                } catch {
+                    try Task.checkCancellation()
+                    guard Self.isTemporary(error) else { throw error }
+                    if late {
+                        lateFailures += 1
+                        if lateFailures >= maxLateFailures { throw error }
+                    }
+                }
+            }
+            try await pause()
+        }
+    }
+
+    /// Worth asking again: no connection, or a server that is busy or restarting. Not a wrong or refused answer.
+    static func isTemporary(_ error: Error) -> Bool {
+        if error is URLError { return true }
+        if case .server(let status)? = error as? Failure { return status == 0 || status == 429 || status >= 500 }
+        return false
+    }
+
     /// Who `session` belongs to, checked by Diraco Pay. Throws `.signedOut` when the token is no longer valid.
     public func me(_ session: Session) async throws -> Me {
         var request = URLRequest(url: endpoint("api/app/me"))

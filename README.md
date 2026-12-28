@@ -116,6 +116,8 @@ through Diraco Pay, which holds the AUTHENTIC client secret (the app never does)
    `authentic://login/...` link, which the app opens.
 2. AUTHENTIC sends the person back to `diro://authentic/return?...` (the `diro` scheme in `Info.plist`).
    That link is only a hint to ask now.
+   Diro asks only while it is on screen, and a lost connection is tried again (`waitForOutcome`): iOS cuts the
+   app's connections while AUTHENTIC is in front.
 3. `POST /api/app/authentic/finish` with the handle: Diraco Pay checks the signed approval and, once,
    returns a bearer session. The app keeps it in the Keychain (`DiracoPaySessionStore`) and sends it as
    `Authorization: Bearer` to Diraco Pay's `/api/app/*` (`GET /api/app/me` for the name).
