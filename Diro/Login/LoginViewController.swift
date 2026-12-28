@@ -344,7 +344,7 @@ final class LoginViewController: UIViewController, UITextFieldDelegate {
                     return
                 }
                 authenticButton.setWorking("Waiting for AUTHENTIC...")
-                try await waitForAuthentic(handle: started.handle, until: started.expiresAt)
+                try await waitForAuthentic(started)
             } catch is CancellationError {
                 // A new attempt replaced this one, or the screen went away.
             } catch let error as DiracoPayAuthentic.Failure {
@@ -355,30 +355,35 @@ final class LoginViewController: UIViewController, UITextFieldDelegate {
         }
     }
 
-    /// Asks Diraco Pay every 2 seconds, or at once when AUTHENTIC sends the person back, until the sign-in ends.
-    private func waitForAuthentic(handle: String, until expiry: Date) async throws {
-        while Date() < expiry.addingTimeInterval(10) {
-            try Task.checkCancellation()
-            switch try await DiracoServices.authentic.finish(handle: handle) {
-            case .waiting:
-                authenticWake = false
-                for _ in 0..<8 where !authenticWake {
+    /// Asks Diraco Pay every 2 seconds while Diro is on screen, or at once when AUTHENTIC sends the person back,
+    /// until the sign-in ends. Losing the connection while AUTHENTIC is in front doesn't end it.
+    private func waitForAuthentic(_ started: DiracoPayAuthentic.Started) async throws {
+        let outcome = try await DiracoServices.authentic.waitForOutcome(
+            of: started,
+            mayAsk: { @MainActor in
+                guard UIApplication.shared.applicationState == .active else { return false }
+                self.authenticWake = false
+                return true
+            },
+            pause: { @MainActor in
+                for _ in 0..<8 where !self.authenticWake {
                     try await Task.sleep(nanoseconds: 250_000_000)
                 }
-            case .approved(let session):
-                DiracoServices.paySessionStore.save(session)
-                let user = await DiracoServices.authenticUser(for: session)
-                onSignedIn?(user)
-                return
-            case .rejected:
-                showError("The sign-in was declined in AUTHENTIC.")
-                return
-            case .expired:
-                showError("The sign-in expired. Please try again.")
-                return
-            }
+                // AUTHENTIC's return can arrive just before Diro is active: don't spin until it is.
+                if self.authenticWake { try await Task.sleep(nanoseconds: 100_000_000) }
+            })
+        switch outcome {
+        case .approved(let session):
+            DiracoServices.paySessionStore.save(session)
+            // Find this person's Diraco Pay customer, so the bank screens use the real backend.
+            await BankConnection.refresh()
+            let user = await DiracoServices.authenticUser(for: session)
+            onSignedIn?(user)
+        case .rejected:
+            showError("The sign-in was declined in AUTHENTIC.")
+        case .expired, .waiting:
+            showError("The sign-in expired. Please try again.")
         }
-        showError("The sign-in expired. Please try again.")
     }
 
     deinit {

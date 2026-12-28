@@ -11,17 +11,16 @@ with the backend: DiracoPay `COMPLIANCE_REQUIREMENTS.md`, `backend/docs/banking/
 
 ## Turning the backend on
 
-In `Diro/DiracoServices.swift`:
+It is on. In `Diro/DiracoServices.swift`:
 
-| Setting | What it does |
+| Setting | What it is now |
 |---|---|
-| `diroAccountBaseURL` | The Diraco Pay backend (receive money and banking) |
-| `diroAccountReference` | Your account for receiving money (`/api/v1/diro/accounts/{ref}`) |
-| `bankingCustomerReference` | Your customer in Diraco Pay banking (`/api/v1/banking/customers/{ref}`) |
-| `diroAccessToken()` | A short-lived token for the signed-in person, made by the app's own server (the sign-in broker) |
+| `diroAccountBaseURL` | The Pay site's app gateway, `{DiroPaySiteURL}/api/app/backend`, which forwards to the private backend |
+| `diroAccountReference`, `bankingCustomerReference` | Your active personal customer, found by `BankConnection` after you log in with AUTHENTIC |
+| `diroAccessToken()` | Your Diraco Pay session from *Log in with AUTHENTIC*; the Pay site is the sign-in broker and makes the full-access backend token |
 
-The Diraco Pay service key (`DIRACO_PAY_API_KEY`) never ships in the app. While any of these is missing, the
-screens stay in the sandbox.
+The Diraco Pay service key (`DIRACO_PAY_API_KEY`) and the backend tokens never ship in the app. Signed out, or
+without an active customer, the screens stay in the sandbox.
 
 ## Feature by feature
 
